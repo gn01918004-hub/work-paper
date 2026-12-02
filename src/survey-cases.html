@@ -393,6 +393,8 @@ td.note{white-space:pre-line;min-width:140px;max-width:260px;color:var(--ink-2)}
 .qt{display:flex;gap:4px;flex-wrap:wrap}
 .qt button{border:1px solid var(--line);background:var(--surface);border-radius:6px;font-family:var(--f-num);font-size:12px;padding:2px 8px;color:var(--ink-2)}
 .qt button:hover{border-color:var(--gnss);color:var(--ink)}
+.qt button[aria-pressed="true"]{background:var(--gnss);border-color:var(--gnss);color:#fff}
+#multiRow{margin-top:4px}
 .pp-panel{grid-column:1/-1;border:1px solid var(--warn);background:var(--warn-soft);border-radius:10px;padding:12px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .linkrow{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:10px 12px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line);font-size:13px}
 .linkrow .plink{display:inline}
@@ -525,6 +527,12 @@ tr.msdup td{color:var(--ink-3)}
 }
 /* 現場抓點 */
 .lkb.insp{background:var(--lv-trip)}
+tbody tr.cont td{background:color-mix(in srgb,var(--gnss) 6%,var(--surface))}
+tbody tr.cont td:first-child{border-left-style:dashed}
+tbody tr.cont:hover td{background:color-mix(in srgb,var(--gnss) 13%,var(--surface))}
+.lkb.multi{background:color-mix(in srgb,var(--gnss) 14%,var(--surface));color:var(--gnss);border-color:color-mix(in srgb,var(--gnss) 40%,var(--line))}
+.ev.multi{border-style:dashed}
+.ev .r.mtag,.cell .t.multi{color:var(--gnss);font-weight:600}
 tbody tr.insp td{background:color-mix(in srgb,var(--lv-trip) 8%,var(--surface));cursor:pointer}
 tbody tr.insp td:first-child{border-left-color:var(--lv-trip)}
 tbody tr.insp:hover td{background:color-mix(in srgb,var(--lv-trip) 16%,var(--surface))}
@@ -786,7 +794,9 @@ tbody tr.insp:hover td{background:color-mix(in srgb,var(--lv-trip) 16%,var(--sur
     <div class="f full" id="kindRow"><span class="lb">類別</span>
       <div class="seg" id="kindSeg"><button type="button" data-kind="case" aria-pressed="true">測量案件</button><button type="button" data-kind="leave" aria-pressed="false">休假／出差／上課</button></div>
     </div>
-    <div class="f"><label for="cSched">排定日期</label><input class="in num dt" id="cSched"></div>
+    <div class="f"><label for="cSched" id="cSchedLbl">排定日期</label><input class="in num dt" id="cSched">
+      <div class="qt"><button type="button" id="cMultiBtn" aria-pressed="false" title="大案件需要好幾天作業時，改選第一天到最後一天">多日</button></div>
+      <div id="multiRow" class="f" hidden><label for="cSchedEnd">最後一天</label><input class="in num dt" id="cSchedEnd"><span class="hint" id="multiInfo"></span></div></div>
     <div class="f"><label for="cTime">排定時間</label><input class="in num" type="time" id="cTime">
       <div class="qt" data-qt="cTime"><button type="button" data-t="09:00">上午9點</button><button type="button" data-t="10:00">上午10點</button><button type="button" data-t="14:00">下午14點</button></div></div>
     <div class="f full" data-for="leave"><span class="lb">類型</span><div class="seg" id="lvSeg"></div></div>
@@ -928,13 +938,14 @@ tbody tr.insp:hover td{background:color-mix(in srgb,var(--lv-trip) 16%,var(--sur
 (() => {
 const BUILD = "artifact";
 const TEST_BUILD = false; /* 打包測試版時改為 true：使用獨立的資料，不影響正式版 */
-const VERSION = "3.26.0";
+const VERSION = "3.27.0";
 /* 離線版檢查更新：讀取 GitHub Releases 的最新版（讀不到時改讀倉庫裡的版本檔），新版本固定從 releases/latest/download/survey-cases.html 下載 */
 const RELEASE_API = "https://api.github.com/repos/gn01918004-hub/work-paper/releases/latest";
 const UPDATE_URL = "https://raw.githubusercontent.com/gn01918004-hub/work-paper/main/release/version.json";
 const DOWNLOAD_URL = "https://github.com/gn01918004-hub/work-paper/releases/latest/download/survey-cases.html";
 /* 更新紀錄（與 CHANGELOG.md 同步）：第一筆為目前版本 */
 const CHANGELOG = [
+  {v:"3.27.0", date:"2026-12-02", title:"多日作業", items:["大案件可以排多日作業：排定日期下方按「多日」再選最後一天（平常照舊只選一天），會顯示共幾個工作天","排程表、行事曆、上方日期列會在每個工作天顯示這件，標「第 2/3 天」，週末與國定假日跳過；點接續的日子會打開這件","做到最後一天才算逾期；延期、擴大檢測換日期時整段平移，天數不變","從 Map-Scheduler 同步會帶入多日作業的最後一天，之後對方改了也會提示","匯出 Excel 多一欄「最後一天」，匯入時有這欄會一起讀進來"]},
   {v:"3.26.0", date:"2026-11-24", title:"特別時間標示、一鍵清空備註", items:["排程表上 09:00、14:00 以外的時間都會加一圈著色外框標示（不再只限今天），大小位置不變","案件的備註欄下方新增「清空備註」，一鍵清掉，按儲存才會生效"]},
   {v:"3.25.0", date:"2026-11-24", title:"通知狀態改為未處理、延期列視同完成", items:["通知狀態改為「未處理、已寄出、不需要通知」三種，新案件預設「未處理」；原本的「未寄出」與沒設定的都併入「未處理」","未處理以紅色標示，已寄出、不需要通知都以綠色標示","延期案件排定延期日期後，原排定日期那一列視同完成，整列改成和完成一樣的淡綠色"]},
   {v:"3.24.0", date:"2026-11-20", title:"改從 GitHub Releases 更新", items:["新版改在 GitHub Releases 發佈，下載的是單一檔案 survey-cases.html，不用再解壓縮","下載連結固定為 releases/latest/download/survey-cases.html，永遠是最新版","檢查更新改讀最新的 Release；暫時讀不到時會改用原本的版本檔"]},
@@ -1218,6 +1229,7 @@ let TODAY = iso(new Date());   // 會跟著換日更新，見 dayWatch()
 const DOW = "日一二三四五六";
 const parseISO = s => { const [y,m,d] = s.split("-").map(Number); return new Date(y, m-1, d); };
 const addDays = (s, n) => { const d = parseISO(s); d.setDate(d.getDate()+n); return iso(d); };
+const daysBetween = (a, b) => Math.round((parseISO(b) - parseISO(a)) / 86400000);
 const md = s => s ? `${parseISO(s).getMonth()+1}/${pad(parseISO(s).getDate())}` : "";
 const dow = s => DOW[parseISO(s).getDay()];
 
@@ -1310,10 +1322,22 @@ const EXP = "擴大檢測";
 const inspDate = c => c.status === INSP && c.inspectAt ? c.inspectAt.slice(0,10) : "";
 const inspTime = c => c.status === INSP && c.inspectAt ? c.inspectAt.slice(11,16) : "";
 const inspItems = () => all().filter(c => inspDate(c)).map(c => ({insp:true, ref:c, sched:inspDate(c), time:inspTime(c)}));
+/* 多日作業：sched 是第一天、schedEnd 是最後一天；第一天之後只出現在工作日。延期、擴大檢測的原案件只是紀錄，不再延伸 */
+const MAX_DAYS = 31;
+const lastDay = c => c.schedEnd && c.sched && c.schedEnd > c.sched ? c.schedEnd : c.sched;
+const isMulti = c => !isLeave(c) && !!c.sched && lastDay(c) > c.sched;
+function multiDays(c){
+  const out = [c.sched];
+  for (let d = addDays(c.sched, 1), i = 1; d <= lastDay(c) && i < MAX_DAYS; d = addDays(d, 1), i++) if (isWorkday(d)) out.push(d);
+  return out;
+}
+const multiTag = (c, d) => { if (!isMulti(c)) return ""; const ds = multiDays(c), i = d ? ds.indexOf(d) : -1; return i < 0 ? `多日 ${ds.length} 天` : `第 ${i + 1}/${ds.length} 天`; };
+const multiRange = c => isMulti(c) ? `${md(c.sched)}–${md(lastDay(c))}` : "";
+const contItems = () => real().filter(c => isMulti(c) && c.status !== PP && c.status !== EXP).flatMap(c => multiDays(c).slice(1).map(d => ({cont:true, ref:c, sched:d, time:"00:00"})));   // 00:00：同一天排在最前面（整天都在做）
 const isOver = c => {
   if (isClosed(c)) return false;
   if (c.status === "補正") return corrLevel(c) === "over";   // 補正案件依補正期限判斷，不看排定日期
-  return !!c.sched && c.sched < TODAY;
+  return !!c.sched && lastDay(c) < TODAY;   // 多日作業做到最後一天才算逾期
 };
 const secOf = c => SECMAP.get(String(c.sec || ""));
 const monthOf = c => { const d = c.sched || c.recv || ""; return DAYOWNER.get(d) || d.slice(0,7); };
@@ -1587,7 +1611,7 @@ function renderSelects(){
 }
 function byDay(){
   const m = new Map();
-  [...all(), ...inspItems()].forEach(c => { if (c.sched) { if (!m.has(c.sched)) m.set(c.sched, []); m.get(c.sched).push(c); } });
+  [...all(), ...inspItems(), ...contItems()].forEach(c => { if (c.sched) { if (!m.has(c.sched)) m.set(c.sched, []); m.get(c.sched).push(c); } });
   m.forEach(l => l.sort((a,b) => sk(a).localeCompare(sk(b))));
   return m;
 }
@@ -1597,7 +1621,7 @@ function renderBand(){
   $("#todayBig").innerHTML = `${pad(d.getMonth()+1)}<em>.</em>${pad(d.getDate())} <span style="font-size:.5em;font-weight:600;color:var(--band-ink-2)">週${DOW[d.getDay()]}</span>`;
   const bd = byDay(), todays = (bd.get(TODAY) || []).filter(c => !isLeave(c));
   const next = real().filter(c => !isClosed(c) && c.sched > TODAY).sort((a,b) => a.sched.localeCompare(b.sched))[0];
-  $("#todaySub").textContent = !S.loaded ? "載入中…" : todays.length ? `今天有 ${todays.length} 件：${todays.map(c => c.insp ? `現場抓點（${c.ref.type || "案件"}）` : c.type).join("、")}` : next ? `今天沒有排案件・下一件 ${md(next.sched)} ${next.type}` : "今天沒有排案件";
+  $("#todaySub").textContent = !S.loaded ? "載入中…" : todays.length ? `今天有 ${todays.length} 件：${todays.map(c => c.insp ? `現場抓點（${c.ref.type || "案件"}）` : c.cont ? `${c.ref.type || "案件"}（${multiTag(c.ref, c.sched)}）` : c.type).join("、")}` : next ? `今天沒有排案件・下一件 ${md(next.sched)} ${next.type}` : "今天沒有排案件";
   const days = []; let k = TODAY, guard = 0;
   while (days.length < 10 && guard++ < 60) { if (isWorkday(k) || bd.has(k)) days.push(k); k = addDays(k, 1); }
   $("#strip").innerHTML = days.map(day => {
@@ -1605,7 +1629,7 @@ function renderBand(){
     return `<button type="button" class="cell${day===TODAY?" now":""}${leave?" off " + LEAVES[leave.leaveType]:""}" data-day="${day}">
       <span class="d"><b>${md(day)}</b><span>週${dow(day)}</span></span>
       ${leave ? `<span class="t leave">${esc(leave.leaveType)}${leave.reason && leave.reason !== leave.leaveType ? " " + esc(leave.reason) : ""}</span>` : ""}
-      ${cs.slice(0,2).map(c => c.insp ? `<span class="t insp">${c.time ? esc(c.time) + " " : ""}抓點 ${esc(c.ref.lot || c.ref.type || "")}</span>`
+      ${cs.slice(0,2).map(c => c.cont ? `<span class="t multi">整天 ${esc(c.ref.type || "案件")} ${esc(c.ref.lot || "")}（${multiTag(c.ref, day)}）</span>` : c.insp ? `<span class="t insp">${c.time ? esc(c.time) + " " : ""}抓點 ${esc(c.ref.lot || c.ref.type || "")}</span>`
         : `<span class="t ${DONE.has(c.status)?"done":isOver(c)?"over":""}">${c.time ? esc(c.time) + " " : ""}${esc(c.type || "案件")} ${esc(c.lot || "")}${lkText(c)}</span>`).join("")}
       ${cs.length > 2 ? `<span class="free">另 ${cs.length-2} 件</span>` : !list.length ? `<span class="free">空檔</span>` : ""}
     </button>`;
@@ -1731,6 +1755,12 @@ const ODD_TIME = t => t && t !== "09:00" && t !== "14:00";
 const dateCell = c => `<td class="dt"><div class="dpill">${c.sched ? `<div class="d">${md(c.sched)}<span>週${dow(c.sched)}</span></div>${c.time ? `<small class="tm${!isLeave(c) && ODD_TIME(c.time) ? " odd" : ""}">${esc(c.time)}</small>` : ""}` : `<span>未排</span>`}</div></td>`;
 
 function rowHTML(c){
+  if (c.cont) { const r = c.ref, sc = stClass(r);   // 多日作業接續的日子：點一下打開這件
+    return `<tr class="cont s-${sc==="over"?"todo":sc}${c.sched === TODAY ? " istoday" : ""}" data-id="${r.id}" data-d="${c.sched}" title="多日作業 ${multiRange(r)}，點一下打開這件">${dateCell({sched:c.sched})}` + cellsHTML({
+      type:`<td><b>${esc(r.type)}</b><span class="lkb multi">${multiTag(r, c.sched)}</span></td>`, sec:secCell(r), lot:`<td class="num">${esc(r.lot)}${lkChip(r)}</td>`,
+      applicant:`<td>${esc(appText(r))}</td>`, agent:`<td>${esc(r.agent)}</td>`, no:`<td class="num">${esc(r.no)}</td>`,
+      recv:null, notice:null, inst:null, status:`<td><span class="st ${sc}">${esc(stText(r))}</span></td>`, note:null,
+    }, `<span class="plink">多日作業 ${multiRange(r)}・接續第一天 ${md(r.sched)}${r.time ? " " + esc(r.time) : ""}</span>`) + `</tr>`; }
   if (c.insp) { const r = c.ref;
     return `<tr class="insp${c.sched === TODAY ? " istoday" : ""}" data-goto="${r.id}" data-d="${c.sched}" title="點一下前往原案件">${dateCell(c)}` + cellsHTML({
       type:`<td><b>${esc(r.type)}</b><span class="lkb insp">現場抓點</span></td>`, sec:secCell(r), lot:`<td class="num">${esc(r.lot)}${lkChip(r)}</td>`,
@@ -1745,7 +1775,7 @@ function rowHTML(c){
   }, esc(c.reason || c.leaveType)) + `</tr>`;
   const sc = ppMoved(c) ? "done" : stClass(c), look = ppMoved(c) ? "完成" : c.status;
   return `<tr class="s-${sc==="over"?"todo":sc}${isOver(c)?" over":""}${tintOf(look) ? " tint" : ""}${c.sched === TODAY ? " istoday" : ""}" data-id="${c.id}" data-d="${c.sched||""}"${tintAttr(look)}>${dcell}` + cellsHTML({
-    type:`<td><b>${esc(c.type)}</b>${lkN(c) ? `<span class="lkb">連件 ${lkN(c) + 1}</span>` : ""}</td>`,
+    type:`<td><b>${esc(c.type)}</b>${lkN(c) ? `<span class="lkb">連件 ${lkN(c) + 1}</span>` : ""}${isMulti(c) ? `<span class="lkb multi" title="多日作業 ${multiRange(c)}">${multiTag(c, c.sched)}・至 ${md(lastDay(c))}</span>` : ""}</td>`,
     recv:`<td class="num">${md(c.recv)}</td>`, no:`<td class="num">${esc(c.no)}${lkChip(c)}</td>`, sec:secCell(c),
     lot:`<td class="num">${esc(c.lot)}${lkChip(c)}</td>`, applicant:`<td>${esc(appText(c))}</td>`, agent:`<td>${esc(c.agent)}</td>`,
     notice:`<td>${noticeSel(c)}</td>`, inst:`<td>${instSel(c)}</td>`,
@@ -1762,6 +1792,7 @@ function renderList(){
   const unsched = real().filter(c => !c.sched && matches(c, q));
   if (!F) {
     inspItems().filter(x => inRange(x) && matches(x.ref, q)).forEach(x => rows.push(x));
+    contItems().filter(x => inRange(x) && matches(x.ref, q)).forEach(x => rows.push(x));   // 多日作業接續的日子
     const taken = new Set(rows.map(c => c.sched));
     if (S.fSlots) for (let d = S.from; d <= S.to; d = addDays(d, 1)) if (!taken.has(d) && isWorkday(d)) { rows.push({slot:true, sched:d}); taken.add(d); }
     if (!taken.has(TODAY) && inRange({sched:TODAY})) rows.push({marker:true, sched:TODAY});
@@ -1884,7 +1915,11 @@ function renderCal(){
     const k = iso(d), list = bd.get(k) || [], wd = d.getDay() > 0 && d.getDay() < 6;
     const off = wd && !isWorkday(k) && !list.length;
     html += `<div class="day${d.getMonth()!==m-1?" out":""}${k===TODAY?" now":""}${off?" off":""}" data-date="${k}"><span class="n"><b>${d.getDate()}</b><small>${HOLIDAYS[k] || ""}</small></span>` +
-      list.map(c => c.insp ? `<div class="ev insp" data-goto="${c.ref.id}" title="${esc(["現場抓點", c.time, c.ref.type, secOf(c.ref)?.name, c.ref.lot, appText(c.ref), "點一下前往原案件"].filter(Boolean).join("・"))}">
+      list.map(c => c.cont ? `<div class="ev evc multi ${DONE.has(c.ref.status)?"done":isOver(c.ref)?"over":""}" data-id="${c.ref.id}" title="${esc([c.ref.type, "多日作業 " + multiRange(c.ref), multiTag(c.ref, k), c.ref.no && "編號 " + c.ref.no, secOf(c.ref)?.name, c.ref.lot, c.ref.applicant].filter(Boolean).join("・"))}">
+          <span class="r1"><span>${esc(c.ref.type || "案件")}</span><span class="tm">${multiTag(c.ref, k)}</span></span>
+          ${secOf(c.ref) || c.ref.lot ? `<span class="r">${esc(secOf(c.ref)?.name || c.ref.sec || "")} <span class="num">${esc(c.ref.lot || "")}</span></span>` : ""}
+          ${appText(c.ref) ? `<span class="r">${esc(appText(c.ref))}</span>` : ""}</div>`
+        : c.insp ? `<div class="ev insp" data-goto="${c.ref.id}" title="${esc(["現場抓點", c.time, c.ref.type, secOf(c.ref)?.name, c.ref.lot, appText(c.ref), "點一下前往原案件"].filter(Boolean).join("・"))}">
           <span class="r1"><span>抓點・${esc(c.ref.type || "案件")}</span>${c.time ? `<span class="tm">${esc(c.time)}</span>` : ""}</span>
           ${c.ref.no ? `<span class="r">編號 <span class="num">${esc(c.ref.no)}</span></span>` : ""}
           ${secOf(c.ref) || c.ref.lot ? `<span class="r">${esc(secOf(c.ref)?.name || c.ref.sec || "")} <span class="num">${esc(c.ref.lot || "")}</span></span>` : ""}
@@ -1892,6 +1927,7 @@ function renderCal(){
         : isLeave(c) ? `<div class="ev leave ${LEAVES[c.leaveType]}" data-id="${c.id}" title="${esc([c.leaveType, c.time, c.reason].filter(Boolean).join("・"))}">${esc(c.leaveType)}${c.reason && c.reason !== c.leaveType ? ` <span class="x">${esc(c.reason)}</span>` : ""}</div>`
         : `<div class="ev evc ${DONE.has(c.status)?"done":c.status===PP||c.status===EXP?"pp":isOver(c)?"over":""}" data-id="${c.id}" title="${esc([c.type, c.time, c.no && "編號 " + c.no, secOf(c)?.name, c.lot, c.applicant, c.status, lkN(c) && `連件共 ${lkN(c) + 1} 件`].filter(Boolean).join("・"))}">
           <span class="r1"><span>${esc(c.type || "案件")}</span>${c.time ? `<span class="tm">${esc(c.time)}</span>` : ""}</span>
+          ${isMulti(c) ? `<span class="r mtag">${multiTag(c, k)}・至 ${md(lastDay(c))}</span>` : ""}
           ${c.no ? `<span class="r">編號 <span class="num">${esc(c.no)}${lkText(c)}</span></span>` : ""}
           ${secOf(c) || c.lot ? `<span class="r">${esc(secOf(c)?.name || c.sec || "")} <span class="num">${esc(c.lot || "")}</span>${!c.no && lkN(c) ? lkText(c) : ""}</span>` : ""}
           ${appText(c) ? `<span class="r">${esc(appText(c))}</span>` : ""}</div>`).join("") + `</div>`;
@@ -1980,6 +2016,7 @@ function setKind(k){
   if (typeof courtUI === "function" && $("#cAppLbl")) setTimeout(courtUI, 0);
   $("#kindSeg").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.kind === k));
   document.querySelectorAll("#caseForm [data-for]").forEach(el => el.hidden = el.dataset.for !== k);
+  $("#cMultiBtn").hidden = k !== "case"; if (k !== "case" && S.multi) setMulti(false);   // 休假用不到多日
   $("#stampRow").hidden = k !== "case" || !STAMPED.has(S.status);
   stRows();
   if (S.subs) $("#linkBox").hidden = !S.subs.length || k !== "case";
@@ -2012,7 +2049,8 @@ function openDrawer(c, preset = {}){
   $("#dTitle").textContent = c ? (isLeave(c) ? `編輯${c.leaveType}` : "編輯案件") : (v.kind === "leave" ? "新增休假／出差／上課" : "新增案件");
   $("#kindRow").hidden = !!c;
   $("#cType").innerHTML = `<option value="">（選擇種類）</option>` + S.types.map(t => `<option${t===v.type?" selected":""}>${esc(t)}</option>`).join("") + (v.type && !S.types.includes(v.type) ? `<option selected>${esc(v.type)}</option>` : "");
-  $("#cSched").value = v.sched || ""; $("#cTime").value = v.time || ""; $("#cRecv").value = v.recv || ""; $("#cNo").value = v.no || "";
+  $("#cSched").value = v.sched || ""; $("#cTime").value = v.time || "";
+  setMulti(isMulti(v), isMulti(v) ? lastDay(v) : ""); $("#cRecv").value = v.recv || ""; $("#cNo").value = v.no || "";
   $("#cSec").value = v.sec || ""; $("#cLot").value = v.lot || ""; $("#cApp").value = v.applicant || "";
   $("#cCourtDiv").value = v.courtDiv || ""; $("#cCourtNo").value = v.courtNo || ""; $("#cWord").value = v.word || v.extWord || "";
   $("#cPpReason").value = v.ppReason || ""; $("#cPpDate").value = v.postponedToDate || ""; $("#cPpTime").value = v.postponedToTime || "";
@@ -2029,6 +2067,29 @@ function openDrawer(c, preset = {}){
   $("#scrim").hidden = false; $("#drawer").hidden = false;
   setTimeout(() => (S.kind === "leave" ? $("#cSched") : $("#cType")).focus(), 40);
 }
+/* 多日作業：平常只選一天，按「多日」才出現最後一天 */
+function setMulti(on, end){
+  S.multi = on; $("#cMultiBtn").setAttribute("aria-pressed", on); $("#multiRow").hidden = !on;
+  $("#cSchedLbl").textContent = on ? "第一天" : "排定日期";
+  if (end !== undefined) $("#cSchedEnd").value = end;
+  if (on && !$("#cSchedEnd").value && $("#cSched").value) {   // 預設到下一個工作日
+    let d = addDays($("#cSched").value, 1); for (let i = 0; i < 14 && !isWorkday(d); i++) d = addDays(d, 1);
+    $("#cSchedEnd").value = d;
+  }
+  multiInfo();
+}
+function multiInfo(){
+  const a = $("#cSched").value, b = $("#cSchedEnd").value;
+  $("#multiInfo").textContent = !S.multi ? "" : !a || !b ? "" : b <= a ? "最後一天要晚於第一天" : `共 ${multiDays({sched:a, schedEnd:b}).length} 個工作天`;
+  $("#multiInfo").style.color = a && b && b <= a ? "var(--crit)" : "";
+}
+$("#cMultiBtn").onclick = () => setMulti(!S.multi);
+$("#cSchedEnd").addEventListener("change", multiInfo);
+$("#cSchedEnd").addEventListener("blur", multiInfo);
+{ let prev = "";   // 改第一天時，最後一天跟著平移（天數不變）
+  $("#cSched").addEventListener("focus", () => { prev = $("#cSched").value; });
+  $("#cSched").addEventListener("change", () => { const v = $("#cSched").value, e = $("#cSchedEnd").value;
+    if (S.multi && prev && v && e && v !== prev) $("#cSchedEnd").value = addDays(e, daysBetween(prev, v)); prev = v; multiInfo(); }); }
 function closeDrawer(){ $("#drawer").hidden = true; S.editing = null; if ($("#mdlg").hidden) $("#scrim").hidden = true; }
 const tidy = o => { Object.keys(o).forEach(k => o[k] === undefined && delete o[k]); return o; };
 function collectForm(){
@@ -2063,6 +2124,12 @@ function collectForm(){
     if (!nd) { toast("請選擇擴大檢測日期"); stRows(); $("#cExpDate").focus(); return null; }
     c._expand = {nd, nt:$("#cExpTime").value};
   }
+  if (S.multi) {
+    const e = $("#cSchedEnd").value;
+    if (!sched) { toast("多日作業請先選第一天"); $("#cSched").focus(); return null; }
+    if (!e || e <= sched) { toast("多日作業的最後一天要晚於第一天（只做一天請關掉「多日」）"); $("#cSchedEnd").focus(); return null; }
+    c.schedEnd = daysBetween(sched, e) >= MAX_DAYS ? addDays(sched, MAX_DAYS - 1) : e;
+  } else delete c.schedEnd;
   if (!c.type && !c.applicant && !c.lot) { toast("至少填種類、申請人或地號其中一項"); return null; }
   return tidy(c);
 }
@@ -2146,12 +2213,14 @@ async function cancelLocalPp(c){
   return true;
 }
 
+/* 多日作業換到新日期：天數不變 */
+const shiftEnd = (c, nd) => ({schedEnd: isMulti(c) && nd ? addDays(lastDay(c), daysBetween(c.sched, nd)) : undefined});
 /* 延期：原案件改成「延期」留在原日期，並複製一筆到延期日期（辦理情形清空、通知改未處理），兩筆互相連結 */
 async function postponeTo(cur, nd, nt){
   if (!cur.id) cur.id = genId();
   const copy = {...cur};
   ["id","postponedTo","postponedToDate","postponedToTime","ppReason","statusAt","corrDue","inspectAt"].forEach(k => delete copy[k]);
-  Object.assign(copy, {sched:nd, time:nt, status:"", notice:cur.notice === "不需要通知" ? cur.notice : NOTICE0,
+  Object.assign(copy, {sched:nd, time:nt, status:"", notice:cur.notice === "不需要通知" ? cur.notice : NOTICE0, ...shiftEnd(cur, nd),
     postponedFrom:cur.id, postponedFromDate:cur.sched || "", postponedFromTime:cur.time || ""});
   try {
     await saveCase(copy);
@@ -2165,7 +2234,7 @@ async function expand(cur, nd, nt){
   if (!cur.id) cur.id = genId();
   const copy = {...cur};
   ["id","inspectAt","statusAt","corrDue","postponedTo","postponedToDate","postponedToTime","expandedTo","expandedToDate","expandedToTime"].forEach(k => delete copy[k]);
-  Object.assign(copy, {sched:nd, time:nt, status:"", notice:cur.notice === "不需要通知" ? cur.notice : NOTICE0,
+  Object.assign(copy, {sched:nd, time:nt, status:"", notice:cur.notice === "不需要通知" ? cur.notice : NOTICE0, ...shiftEnd(cur, nd),
     expandedFrom:cur.id, expandedFromDate:cur.sched || "", expandedFromTime:cur.time || ""});
   try {
     await saveCase(copy);
@@ -2231,14 +2300,14 @@ async function saveMonth(){
 }
 
 /* ---------- 匯出／匯入 ---------- */
-const HEAD = ["種類","收件時間","排定日期","排定時間","案件編號","通知狀態","鎮別","段代碼","地段","地號","申請人","代理人","儀器","辦理情形","備註"];
+const HEAD = ["種類","收件時間","排定日期","排定時間","案件編號","通知狀態","鎮別","段代碼","地段","地號","申請人","代理人","儀器","辦理情形","備註","最後一天"];   // 最後一天：多日作業才有
 function caseRow(c){
   const s = secOf(c), E = Array(HEAD.length).fill("");
   if (c.slot) { E[2] = c.sched; return E; }
   if (isLeave(c)) { E[2] = c.sched; E[3] = c.time || ""; E[9] = c.reason || ""; E[13] = c.leaveType; E[14] = c.note || ""; return E; }
   const pp = [inspDate(c) ? `現場抓點 ${md(inspDate(c))}${inspTime(c) ? " " + inspTime(c) : ""}` : "", c.postponedTo ? `延期至 ${md(c.postponedToDate)}${c.postponedToTime ? " " + c.postponedToTime : ""}` : "", c.postponedFrom ? `由 ${md(c.postponedFromDate)} 延期` : "",
     c.expandedTo ? `擴大檢測至 ${md(c.expandedToDate)}${c.expandedToTime ? " " + c.expandedToTime : ""}` : "", c.expandedFrom ? `由 ${md(c.expandedFromDate)} 擴大檢測` : ""];
-  return [c.type||"", c.recv||"", c.sched||"", c.time||"", c.no||"", c.notice||"", s?s.town:"", c.sec||"", s?s.name:"", c.lot||"", appText(c), c.agent||"", (c.inst||[]).join("、"), c.status||"", [...pp, c.note||""].filter(Boolean).join("／")];
+  return [c.type||"", c.recv||"", c.sched||"", c.time||"", c.no||"", c.notice||"", s?s.town:"", c.sec||"", s?s.name:"", c.lot||"", appText(c), c.agent||"", (c.inst||[]).join("、"), c.status||"", [...pp, c.note||""].filter(Boolean).join("／"), isMulti(c) ? lastDay(c) : ""];
 }
 function buildWorkbook(){
   const wb = XLSX.utils.book_new(), keys = monthKeys(), multi = new Set(keys.map(k => k.slice(0,4))).size > 1;
@@ -2317,7 +2386,8 @@ function parseWorkbook(wb){
       if (!any) return;
       const status = xs(g("辦理情形")), time = xt(g("排定時間"));
       if (["休假/出差","休假","出差","上課"].includes(status) && !xs(g("種類"))) out.cases.push(norm({kind:"leave", sched, time, reason:xs(g("地號")) || xs(g("申請人")), note:xs(g("備註")), status:status === "休假/出差" ? "" : status}));
-      else out.cases.push(norm({kind:"case", type:xs(g("種類")), recv:xd(g("收件時間")), sched, time, no:xs(g(noc)), notice:xs(g(nc)), sec:xs(g("段代碼")), lot:xs(g("地號")), applicant:xs(g("申請人")), agent:xs(g("代理人")), inst:xs(g("儀器")), status, note:xs(g("備註"))}));
+      else out.cases.push(norm({kind:"case", type:xs(g("種類")), recv:xd(g("收件時間")), sched, time, no:xs(g(noc)), notice:xs(g(nc)), sec:xs(g("段代碼")), lot:xs(g("地號")), applicant:xs(g("申請人")), agent:xs(g("代理人")), inst:xs(g("儀器")), status, note:xs(g("備註")),
+        ...(ci("最後一天") >= 0 && xd(g("最後一天")) > sched && sched ? {schedEnd:xd(g("最後一天"))} : {})}));   // 多日作業
     });
     if (mm && days.length) {
       const mon = Number(mm[1]), yr = (name.match(/(\d{4})/) || [])[1] || (days.find(d => Number(d.slice(5,7)) === mon) || days[0]).slice(0,4);
@@ -2538,7 +2608,8 @@ function msToCase(x){
   const n = msNo(x), p = msParseParcel(x.landParcel), tm = msTime(x.scheduledTime);
   const notes = [x.notes || "", !p.ok && x.landParcel ? `地段地號：${x.landParcel}` : "", !tm && x.scheduledTime ? `排件時間：${x.scheduledTime}` : ""].filter(Boolean).join("／");
   const sched = /^\d{4}-\d{2}-\d{2}$/.test(x.surveyDate || "") ? x.surveyDate : "";
-  return {c:{kind:"case", type:normType(x.caseType || ""), sched, time:tm, extSched:sched, extTime:tm, recv:n.recv, no:n.no,
+  const schedEnd = sched && /^\d{4}-\d{2}-\d{2}$/.test(x.endDate || "") && x.endDate > sched ? x.endDate : "";   // Map-Scheduler v2.38.0 多日作業
+  return {c:{kind:"case", type:normType(x.caseType || ""), sched, time:tm, extSched:sched, extTime:tm, ...(schedEnd ? {schedEnd} : {}), extSchedEnd:schedEnd, recv:n.recv, no:n.no,
       sec:p.sec, lot:p.lot, applicant:x.owner || "", courtDiv:x.courtDivision || "", courtNo:x.courtDocNo || "", word:x.receiveWord || "",
       agent:x.agent || "", notice:NOTICE0, inst:[], status:"", note:notes,
       extId:x.id, extSrc:MS_SRC, extNo:n.full, extWord:n.word, surveyor:x.surveyor || "",
@@ -2604,8 +2675,8 @@ function msChanges(mine, list = mine){
     }
     const pp = x.status === PP && c.status !== PP && c.extPpSeen !== (x.postponedToId || "pending") ? {to, reason:x.postponeReason || ""} : null;
     const n = msToCase(x).c, nv = msVals(n), seen = c.extVals || {};
-    const oldS = c.extSched ?? c.sched ?? "", oldT = c.extTime ?? c.time ?? "";
-    const dateChanged = (n.sched || "") !== oldS || (n.time || "") !== oldT;
+    const oldS = c.extSched ?? c.sched ?? "", oldT = c.extTime ?? c.time ?? "", oldE = c.extSchedEnd ?? c.schedEnd ?? "";
+    const dateChanged = (n.sched || "") !== oldS || (n.time || "") !== oldT || (n.schedEnd || "") !== oldE;
     const fill = {}, fields = [];
     for (const [f, label] of MS_FIELDS) {
       const to = nv[f], cur = f === "subs" ? subsKey(c) : String(c[f] ?? "").trim();
@@ -2614,7 +2685,7 @@ function msChanges(mine, list = mine){
       if (!cur) fill[f] = msFieldVal(f, to); else fields.push({f, label, from:cur, to});
     }
     const snapChanged = MS_FIELDS.some(([f]) => (seen[f] ?? null) !== nv[f]);
-    if (dateChanged || fields.length || pp) out.push({x, c, sched:n.sched, time:n.time, dateChanged, fields, fill, vals:nv, pp});
+    if (dateChanged || fields.length || pp) out.push({x, c, sched:n.sched, time:n.time, schedEnd:n.schedEnd || "", dateChanged, fields, fill, vals:nv, pp});
     else if (Object.keys(fill).length || snapChanged) auto.push({c, fill, vals:nv});
   }
   out.sort((a,b) => (a.sched || "9").localeCompare(b.sched || "9"));
@@ -2629,7 +2700,7 @@ async function msApplyPostpone(c, pp){
   const copy = {...orig};
   ["id","postponedTo","postponedToDate","postponedToTime","ppReason","statusAt","corrDue","inspectAt","extPpTo","extPpSeen"].forEach(k => delete copy[k]);
   Object.assign(copy, {sched:n.sched, time:n.time, status:"", notice:orig.notice === "不需要通知" ? orig.notice : NOTICE0,
-    extId:pp.to.id, extSched:n.sched, extTime:n.time, extVals:msVals(n),
+    extId:pp.to.id, extSched:n.sched, extTime:n.time, schedEnd:n.schedEnd, extSchedEnd:n.extSchedEnd, extVals:msVals(n),
     postponedFrom:orig.id, postponedFromDate:orig.sched || "", postponedFromTime:orig.time || ""});
   await saveCase(copy);
   await saveCase({...orig, postponedTo:copy.id, postponedToDate:copy.sched, postponedToTime:copy.time});
@@ -2677,7 +2748,7 @@ function openMsChg(list){
   $("#mscRows").innerHTML = list.map((f, i) => { const c = f.c, s = secOf(c);
     const ppTo = f.pp && f.pp.to ? msToCase(f.pp.to).c : null;
     const ppTxt = f.pp ? `${f.dateOnly ? "延期日期 " : "延期"}${ppTo ? ` 至 ${whenTxt(ppTo.sched, ppTo.time)}` : "（未排日期）"}${f.pp.reason ? `・${esc(f.pp.reason)}` : ""}` : "";
-    const lines = [...(f.dateChanged ? [["排定", whenTxt(c.sched, c.time), whenTxt(f.sched, f.time)]] : []), ...(f.pp ? [["辦理情形", esc(stText(c)), ppTxt]] : []),
+    const lines = [...(f.dateChanged ? [["排定", whenTxt(c.sched, c.time) + (isMulti(c) ? ` 至 ${md(lastDay(c))}` : ""), whenTxt(f.sched, f.time) + (f.schedEnd ? ` 至 ${md(f.schedEnd)}` : "")]] : []), ...(f.pp ? [["辦理情形", esc(stText(c)), ppTxt]] : []),
       ...(f.ppCancel ? [["辦理情形", esc(stText(c)), "取消延期（Map-Scheduler 已取消）"]] : []), ...f.fields.map(d => [d.label, esc(fieldTxt(d.f, d.from)), esc(fieldTxt(d.f, d.to))])];
     return `<tr><td><b>${esc(c.type)}</b><span class="sub">${esc(s ? s.name : c.sec || "")} ${esc(c.lot || "")}・${esc(appText(c))}</span></td><td class="num">${esc(c.no || "")}</td>
       <td>${lines.map(([k, a]) => `<div class="chg"><span class="k">${k}</span>${a}</div>`).join("")}</td><td style="color:var(--gnss);font-weight:700">${lines.map(([k, , b]) => `<div class="chg"><span class="k">${k}</span>→ ${b}</div>`).join("")}</td>
@@ -2692,9 +2763,9 @@ async function mscGo(){
   try {
     for (const [i, f] of msChgPending.entries()) {
       const apply = pick[i] === "apply"; if (apply) n++;
-      const patch = apply ? {...(f.dateChanged ? {sched:f.sched, time:f.time} : {}), ...Object.fromEntries(f.fields.map(d => [d.f, msFieldVal(d.f, d.to)]))} : {};
-      const keep = f.dateOnly ? {} : {extSched:f.sched, extTime:f.time, extVals:f.vals};   // 記下對方最新的值，同一次變更不會再提示；空白欄位一律補上
-      const base = {...f.c, ...f.fill, ...patch, ...keep};
+      const patch = apply ? {...(f.dateChanged ? {sched:f.sched, time:f.time, schedEnd:f.schedEnd || undefined} : {}), ...Object.fromEntries(f.fields.map(d => [d.f, msFieldVal(d.f, d.to)]))} : {};
+      const keep = f.dateOnly ? {} : {extSched:f.sched, extTime:f.time, extSchedEnd:f.schedEnd || "", extVals:f.vals};   // 記下對方最新的值，同一次變更不會再提示；空白欄位一律補上
+      const base = tidy({...f.c, ...f.fill, ...patch, ...keep});
       if (f.ppCancel) { if (apply) await cancelLocalPp(f.c); else await saveCase({...f.c, extPpCancelSeen:true}); continue; }
       if (f.pp && apply) await msApplyPostpone(f.linkExt ? {...base, extId:f.linkExt, extSrc:MS_SRC} : base, f.pp);
       else await saveCase(f.pp ? {...base, extPpSeen:f.pp.to ? f.pp.to.id : "pending"} : base);   // 不採用 Map-Scheduler 的延期：記下來，不再詢問
@@ -2799,7 +2870,7 @@ async function msImport(sel, link){
     const newTypes = [...new Set(sel.map(f => f.c.type).filter(t => t && !S.types.includes(t)))];   // 種類對不上的，加進常用資料
     if (newTypes.length) { S.types = [...S.types, ...newTypes]; await saveLists(); }
     for (const f of sel) await saveCase({...f.c, extVals:msVals(f.c)});   // 記下匯入時看到的值，之後只比對對方的新變動
-    for (const f of link) await saveCase({...f.dup, extId:f.x.id, extSrc:MS_SRC, extNo:f.c.extNo, extWord:f.c.extWord, extSched:f.c.sched, extTime:f.c.time});   // 已有同案號：只做對應，不改內容
+    for (const f of link) await saveCase({...f.dup, extId:f.x.id, extSrc:MS_SRC, extNo:f.c.extNo, extWord:f.c.extWord, extSched:f.c.sched, extTime:f.c.time, extSchedEnd:f.c.extSchedEnd || ""});   // 已有同案號：只做對應，不改內容
     await msRelink(msLastList);
     toast(`已匯入 ${sel.length} 件新案件${link.length ? `，${link.length} 件對應到現有案件` : ""}${newTypes.length ? `；種類新增：${newTypes.join("、")}` : ""}`);
   } catch(e){ writeFailed(e); }
