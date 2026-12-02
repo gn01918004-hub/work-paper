@@ -530,6 +530,8 @@ tr.msdup td{color:var(--ink-3)}
 tbody tr.cont td{background:color-mix(in srgb,var(--gnss) 6%,var(--surface))}
 tbody tr.cont td:first-child{border-left-style:dashed}
 tbody tr.cont:hover td{background:color-mix(in srgb,var(--gnss) 13%,var(--surface))}
+.mnote{display:block;color:var(--gnss);font-weight:600;font-size:12.5px}
+.mday{font-family:var(--f-num);font-size:12px;font-weight:600;color:var(--gnss);white-space:nowrap}
 .lkb.multi{background:color-mix(in srgb,var(--gnss) 14%,var(--surface));color:var(--gnss);border-color:color-mix(in srgb,var(--gnss) 40%,var(--line))}
 .ev.multi{border-style:dashed}
 .ev .r.mtag,.cell .t.multi{color:var(--gnss);font-weight:600}
@@ -938,13 +940,14 @@ tbody tr.insp:hover td{background:color-mix(in srgb,var(--lv-trip) 16%,var(--sur
 (() => {
 const BUILD = "artifact";
 const TEST_BUILD = false; /* 打包測試版時改為 true：使用獨立的資料，不影響正式版 */
-const VERSION = "3.27.0";
+const VERSION = "3.27.1";
 /* 離線版檢查更新：讀取 GitHub Releases 的最新版（讀不到時改讀倉庫裡的版本檔），新版本固定從 releases/latest/download/survey-cases.html 下載 */
 const RELEASE_API = "https://api.github.com/repos/gn01918004-hub/work-paper/releases/latest";
 const UPDATE_URL = "https://raw.githubusercontent.com/gn01918004-hub/work-paper/main/release/version.json";
 const DOWNLOAD_URL = "https://github.com/gn01918004-hub/work-paper/releases/latest/download/survey-cases.html";
 /* 更新紀錄（與 CHANGELOG.md 同步）：第一筆為目前版本 */
 const CHANGELOG = [
+  {v:"3.27.1", date:"2026-12-02", title:"多日作業說明改放備註", items:["排程表的多日作業說明改放在備註欄（比照延期），不再擠到種類、收件日期而讓排版跑掉","接續的日子在收件日期欄只簡單標「第2/3天」"]},
   {v:"3.27.0", date:"2026-12-02", title:"多日作業", items:["大案件可以排多日作業：排定日期下方按「多日」再選最後一天（平常照舊只選一天），會顯示共幾個工作天","排程表、行事曆、上方日期列會在每個工作天顯示這件，標「第 2/3 天」，週末與國定假日跳過；點接續的日子會打開這件","做到最後一天才算逾期；延期、擴大檢測換日期時整段平移，天數不變","從 Map-Scheduler 同步會帶入多日作業的最後一天，之後對方改了也會提示","匯出 Excel 多一欄「最後一天」，匯入時有這欄會一起讀進來"]},
   {v:"3.26.0", date:"2026-11-24", title:"特別時間標示、一鍵清空備註", items:["排程表上 09:00、14:00 以外的時間都會加一圈著色外框標示（不再只限今天），大小位置不變","案件的備註欄下方新增「清空備註」，一鍵清掉，按儲存才會生效"]},
   {v:"3.25.0", date:"2026-11-24", title:"通知狀態改為未處理、延期列視同完成", items:["通知狀態改為「未處理、已寄出、不需要通知」三種，新案件預設「未處理」；原本的「未寄出」與沒設定的都併入「未處理」","未處理以紅色標示，已寄出、不需要通知都以綠色標示","延期案件排定延期日期後，原排定日期那一列視同完成，整列改成和完成一樣的淡綠色"]},
@@ -1333,6 +1336,8 @@ function multiDays(c){
 }
 const multiTag = (c, d) => { if (!isMulti(c)) return ""; const ds = multiDays(c), i = d ? ds.indexOf(d) : -1; return i < 0 ? `多日 ${ds.length} 天` : `第 ${i + 1}/${ds.length} 天`; };
 const multiRange = c => isMulti(c) ? `${md(c.sched)}–${md(lastDay(c))}` : "";
+/* 排程表備註欄的多日說明（比照延期的寫法，不佔其他欄位） */
+const multiNote = c => isMulti(c) && c.status !== PP && c.status !== EXP ? `<span class="mnote">多日作業 ${multiRange(c)}・共 ${multiDays(c).length} 天</span>` : "";
 const contItems = () => real().filter(c => isMulti(c) && c.status !== PP && c.status !== EXP).flatMap(c => multiDays(c).slice(1).map(d => ({cont:true, ref:c, sched:d, time:"00:00"})));   // 00:00：同一天排在最前面（整天都在做）
 const isOver = c => {
   if (isClosed(c)) return false;
@@ -1757,10 +1762,12 @@ const dateCell = c => `<td class="dt"><div class="dpill">${c.sched ? `<div class
 function rowHTML(c){
   if (c.cont) { const r = c.ref, sc = stClass(r);   // 多日作業接續的日子：點一下打開這件
     return `<tr class="cont s-${sc==="over"?"todo":sc}${c.sched === TODAY ? " istoday" : ""}" data-id="${r.id}" data-d="${c.sched}" title="多日作業 ${multiRange(r)}，點一下打開這件">${dateCell({sched:c.sched})}` + cellsHTML({
-      type:`<td><b>${esc(r.type)}</b><span class="lkb multi">${multiTag(r, c.sched)}</span></td>`, sec:secCell(r), lot:`<td class="num">${esc(r.lot)}${lkChip(r)}</td>`,
+      type:`<td><b>${esc(r.type)}</b></td>`, sec:secCell(r), lot:`<td class="num">${esc(r.lot)}${lkChip(r)}</td>`,
       applicant:`<td>${esc(appText(r))}</td>`, agent:`<td>${esc(r.agent)}</td>`, no:`<td class="num">${esc(r.no)}</td>`,
-      recv:null, notice:null, inst:null, status:`<td><span class="st ${sc}">${esc(stText(r))}</span></td>`, note:null,
-    }, `<span class="plink">多日作業 ${multiRange(r)}・接續第一天 ${md(r.sched)}${r.time ? " " + esc(r.time) : ""}</span>`) + `</tr>`; }
+      recv:`<td><span class="mday">${multiTag(r, c.sched).replace(/\s/g, "")}</span></td>`, notice:`<td></td>`, inst:`<td></td>`,
+      status:`<td><span class="st ${sc}">${esc(stText(r))}</span></td>`,
+      note:`<td class="note">${multiNote(r)}</td>`,
+    }) + `</tr>`; }
   if (c.insp) { const r = c.ref;
     return `<tr class="insp${c.sched === TODAY ? " istoday" : ""}" data-goto="${r.id}" data-d="${c.sched}" title="點一下前往原案件">${dateCell(c)}` + cellsHTML({
       type:`<td><b>${esc(r.type)}</b><span class="lkb insp">現場抓點</span></td>`, sec:secCell(r), lot:`<td class="num">${esc(r.lot)}${lkChip(r)}</td>`,
@@ -1775,12 +1782,12 @@ function rowHTML(c){
   }, esc(c.reason || c.leaveType)) + `</tr>`;
   const sc = ppMoved(c) ? "done" : stClass(c), look = ppMoved(c) ? "完成" : c.status;
   return `<tr class="s-${sc==="over"?"todo":sc}${isOver(c)?" over":""}${tintOf(look) ? " tint" : ""}${c.sched === TODAY ? " istoday" : ""}" data-id="${c.id}" data-d="${c.sched||""}"${tintAttr(look)}>${dcell}` + cellsHTML({
-    type:`<td><b>${esc(c.type)}</b>${lkN(c) ? `<span class="lkb">連件 ${lkN(c) + 1}</span>` : ""}${isMulti(c) ? `<span class="lkb multi" title="多日作業 ${multiRange(c)}">${multiTag(c, c.sched)}・至 ${md(lastDay(c))}</span>` : ""}</td>`,
+    type:`<td><b>${esc(c.type)}</b>${lkN(c) ? `<span class="lkb">連件 ${lkN(c) + 1}</span>` : ""}</td>`,
     recv:`<td class="num">${md(c.recv)}</td>`, no:`<td class="num">${esc(c.no)}${lkChip(c)}</td>`, sec:secCell(c),
     lot:`<td class="num">${esc(c.lot)}${lkChip(c)}</td>`, applicant:`<td>${esc(appText(c))}</td>`, agent:`<td>${esc(c.agent)}</td>`,
     notice:`<td>${noticeSel(c)}</td>`, inst:`<td>${instSel(c)}</td>`,
     status:`<td><span class="st ${sc}">${esc(stText(c))}</span>${inspDate(c) ? `<small class="due">${md(inspDate(c))}${inspTime(c) ? " " + esc(inspTime(c)) : ""} 現場抓點</small>` : ""}${c.status === "補正" ? `<small class="due ${corrLevel(c)}">${corrDue(c) ? `${md(corrDue(c))} 到期・` : ""}${esc(corrText(c))}</small>` : ""}</td>`,
-    note:`<td class="note">${ppLinks(c)}${esc(c.note)}</td>`,
+    note:`<td class="note">${ppLinks(c)}${multiNote(c)}${esc(c.note)}</td>`,
   }) + `</tr>`;
 }
 function renderList(){
