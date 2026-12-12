@@ -826,7 +826,7 @@ tbody tr.insp:hover td{background:color-mix(in srgb,var(--lv-trip) 16%,var(--sur
     <div class="f" data-for="case" data-st="延期" data-pp-date hidden><label for="cPpTime">延期時間</label><input class="in num" type="time" id="cPpTime"><div class="qt" data-qt="cPpTime"><button type="button" data-t="09:00">上午9點</button><button type="button" data-t="14:00">下午14點</button></div></div>
     <div class="f full" data-for="case" data-st="延期" hidden><div class="toolbar"><button class="btn" type="button" id="btnNote">📄 產生延期便簽（A4）</button><span class="hint">依目前填的內容產生，可直接列印呈核</span></div></div>
     <div class="f" data-for="case" id="stampRow" hidden><label for="cStampAt" id="stampLbl">辦理時間（會寫入備註，可修改）</label><input class="in num" type="datetime-local" id="cStampAt"><div class="qt" data-qt="cStampAt"><button type="button" data-t="09:00">上午9點</button><button type="button" data-t="14:00">下午14點</button></div><span class="hint" id="corrInfo" hidden></span></div>
-    <div class="f full" data-for="leave"><label for="cReason">說明</label><input class="in" id="cReason" placeholder="例 特休、選舉講習、縣府上課"></div>
+    <div class="f full" data-for="leave"><label for="cReason">說明</label><input class="in" id="cReason" placeholder="例 特休、地政局開會、縣府上課"></div>
     <div class="f full"><label for="cNote">備註</label><textarea class="in" id="cNote" rows="3"></textarea><div class="qt"><button type="button" id="cNoteClr" title="清空備註（按儲存才會生效）">清空備註</button></div></div>
   </form>
   <div class="dr-f">
@@ -940,13 +940,14 @@ tbody tr.insp:hover td{background:color-mix(in srgb,var(--lv-trip) 16%,var(--sur
 (() => {
 const BUILD = "artifact";
 const TEST_BUILD = false; /* 打包測試版時改為 true：使用獨立的資料，不影響正式版 */
-const VERSION = "3.27.1";
+const VERSION = "3.28.0";
 /* 離線版檢查更新：讀取 GitHub Releases 的最新版（讀不到時改讀倉庫裡的版本檔），新版本固定從 releases/latest/download/survey-cases.html 下載 */
 const RELEASE_API = "https://api.github.com/repos/gn01918004-hub/work-paper/releases/latest";
 const UPDATE_URL = "https://raw.githubusercontent.com/gn01918004-hub/work-paper/main/release/version.json";
 const DOWNLOAD_URL = "https://github.com/gn01918004-hub/work-paper/releases/latest/download/survey-cases.html";
 /* 更新紀錄（與 CHANGELOG.md 同步）：第一筆為目前版本 */
 const CHANGELOG = [
+  {v:"3.28.0", date:"2026-12-12", title:"出差／上課合併、休假自動同步", items:["「出差」與「上課」合併成一種「出差／上課」（紫色），和 Map-Scheduler 一致；舊資料、匯入的 Excel 與同步帶入的舊名稱都會自動改成新名稱","休假／出差／上課的同步和新案件檢查分開：就算關掉「自動檢查新案件」，或正在編輯案件、有視窗開著，也會照樣每隔幾分鐘自動同步","Map-Scheduler 把一天一天的請假合成連續一段後，這裡會跟著更新，不會重複"]},
   {v:"3.27.1", date:"2026-12-02", title:"多日作業說明改放備註", items:["排程表的多日作業說明改放在備註欄（比照延期），不再擠到種類、收件日期而讓排版跑掉","接續的日子在收件日期欄只簡單標「第2/3天」"]},
   {v:"3.27.0", date:"2026-12-02", title:"多日作業", items:["大案件可以排多日作業：排定日期下方按「多日」再選最後一天（平常照舊只選一天），會顯示共幾個工作天","排程表、行事曆、上方日期列會在每個工作天顯示這件，標「第 2/3 天」，週末與國定假日跳過；點接續的日子會打開這件","做到最後一天才算逾期；延期、擴大檢測換日期時整段平移，天數不變","從 Map-Scheduler 同步會帶入多日作業的最後一天，之後對方改了也會提示","匯出 Excel 多一欄「最後一天」，匯入時有這欄會一起讀進來"]},
   {v:"3.26.0", date:"2026-11-24", title:"特別時間標示、一鍵清空備註", items:["排程表上 09:00、14:00 以外的時間都會加一圈著色外框標示（不再只限今天），大小位置不變","案件的備註欄下方新增「清空備註」，一鍵清掉，按儲存才會生效"]},
@@ -1189,14 +1190,16 @@ const STAMPED = new Set(["完成","補正","駁回","撤回"]); /* 選這些辦�
 const STAMP_RE = /^【(完成|補正|駁回|撤回) [^】]*】\n?/;
 const DONE = new Set(["完成"]), STOPPED = new Set(["撤回","駁回"]);
 const NOTICES = ["未處理","已寄出","不需要通知"], NOTICE0 = NOTICES[0], INSTS = ["經緯儀","衛星","不需要儀器"];
-const LEAVES = {"休假":"lv-off", "出差":"lv-trip", "上課":"lv-class"};
+const LEAVES = {"休假":"lv-off", "出差／上課":"lv-trip"};   // v3.28.0「出差」「上課」合併（和 Map-Scheduler 一致）
+const LEAVE_OLD = {"出差":"出差／上課", "上課":"出差／上課", "出差/上課":"出差／上課", "公差":"出差／上課"};
+const asLeave = t => LEAVE_OLD[t] || t;
 /* 舊版 Excel 代碼轉換：V／X／． → 通知狀態；X／S／G／SG → 儀器 */
 const NOTICE_OLD = {"V":"已寄出", "X":"未處理", "．":"不需要通知", ".":"不需要通知", "未寄出":"未處理"};   // v3.25.0「未寄出」併入「未處理」
 const INST_OLD = {"X":["不需要儀器"], "S":["經緯儀"], "G":["衛星"], "SG":["經緯儀","衛星"]};
-const leaveTypeOf = t => /課|講習|訓練|研習/.test(t || "") ? "上課" : /出差|公差/.test(t || "") ? "出差" : "休假";
+const leaveTypeOf = t => /課|講習|訓練|研習|出差|公差/.test(t || "") ? "出差／上課" : "休假";
 function norm(c){
   c = {...c};
-  if (c.kind === "leave") { if (!LEAVES[c.leaveType]) c.leaveType = LEAVES[c.status] ? c.status : leaveTypeOf(c.reason); c.status = c.leaveType; return c; }
+  if (c.kind === "leave") { c.leaveType = asLeave(c.leaveType); c.status = asLeave(c.status); if (!LEAVES[c.leaveType]) c.leaveType = LEAVES[c.status] ? c.status : leaveTypeOf(c.reason); c.status = c.leaveType; return c; }
   if (NOTICE_OLD[c.notice]) c.notice = NOTICE_OLD[c.notice];
   if (!NOTICES.includes(c.notice)) c.notice = NOTICE0;   // 沒設定的視為未處理
   if (c.status === "檢測") c.status = "現場抓點";   // v3.10.0 改名
@@ -1366,8 +1369,10 @@ const LS_MAIN = "survey-cases-local-v1", LS = TEST_BUILD ? "survey-cases-test-v1
 function localLoad(){
   try {
     const o = JSON.parse(localStorage.getItem(LS) || "{}");
-    (o.cases || []).forEach(c => S.cases.set(c.id, norm(c)));
+    let old = 0;
+    (o.cases || []).forEach(c => { if (c.kind === "leave" && LEAVE_OLD[c.leaveType]) old++; S.cases.set(c.id, norm(c)); });
     applyLists(o);
+    if (old) localSave();   // v3.28.0 舊的「出差」「上課」直接改存成「出差／上課」
   } catch(e){}
 }
 function localSave(){ try { localStorage.setItem(LS, JSON.stringify({cases:[...S.cases.values()], ...listsBody()})); } catch(e){ toast("瀏覽器儲存空間不足，請先下載備份"); } abSchedule(); }
@@ -1526,6 +1531,7 @@ async function boot(){
     abInit();
     setTimeout(() => checkUpdate(false), 1200);
     if (msCfg().check && msCfg().url && msCfg().surveyor) setTimeout(() => msCheck(false), 1800);
+    else if (msCfg().leaves && msCfg().url && msCfg().surveyor) setTimeout(() => msLeavesBg(), 1800);   // 沒開新案件檢查，也照樣同步休假
     return;
   }
   S.mode = "cloud"; $("#storeTxt").textContent = "雲端同步中";
@@ -2392,7 +2398,7 @@ function parseWorkbook(wb){
       const any = ["種類","收件時間",noc,"申請人","代理人","辦理情形","備註","地號"].some(n => ci(n) >= 0 && xs(g(n)));
       if (!any) return;
       const status = xs(g("辦理情形")), time = xt(g("排定時間"));
-      if (["休假/出差","休假","出差","上課"].includes(status) && !xs(g("種類"))) out.cases.push(norm({kind:"leave", sched, time, reason:xs(g("地號")) || xs(g("申請人")), note:xs(g("備註")), status:status === "休假/出差" ? "" : status}));
+      if (["休假/出差","休假","出差","上課","出差／上課","出差/上課"].includes(status) && !xs(g("種類"))) out.cases.push(norm({kind:"leave", sched, time, reason:xs(g("地號")) || xs(g("申請人")), note:xs(g("備註")), status:status === "休假/出差" ? "" : status}));
       else out.cases.push(norm({kind:"case", type:xs(g("種類")), recv:xd(g("收件時間")), sched, time, no:xs(g(noc)), notice:xs(g(nc)), sec:xs(g("段代碼")), lot:xs(g("地號")), applicant:xs(g("申請人")), agent:xs(g("代理人")), inst:xs(g("儀器")), status, note:xs(g("備註")),
         ...(ci("最後一天") >= 0 && xd(g("最後一天")) > sched && sched ? {schedEnd:xd(g("最後一天"))} : {})}));   // 多日作業
     });
@@ -2794,7 +2800,7 @@ async function msSyncLeaves(){
   for (const l of list.filter(x => x && x.id && (x.surveyorName || "").trim() === cfg.surveyor)) {
     const [sd, st = ""] = String(l.startDatetime || "").split(" "), [ed, et = ""] = String(l.endDatetime || "").split(" ");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(sd) || !/^\d{4}-\d{2}-\d{2}$/.test(ed)) continue;
-    const type = LEAVES[l.leaveType] ? l.leaveType : "休假";
+    const type = LEAVES[asLeave(l.leaveType)] ? asLeave(l.leaveType) : "休假";
     for (let d = sd; d <= ed; d = addDays(d, 1)) {
       if (d < TODAY || (!isWorkday(d) && sd !== ed)) continue;
       const from = d === sd ? st : "08:00", to = d === ed ? et : "17:00", part = from !== "08:00" || to !== "17:00";   // 不是整天的，說明後面加上時段
@@ -2817,6 +2823,12 @@ async function msSyncLeaves(){
     for (const [k, c] of have) if (!want.has(k) && c.sched >= TODAY) { await deleteCase(c.id); del++; }
   } catch(e){ writeFailed(e); }
   return {add, upd, del};
+}
+// 只同步休假（不跳視窗）：有變動時用小提示告知
+async function msLeavesBg(){
+  const lv = await msSyncLeaves();
+  if (lv && (lv.add || lv.upd || lv.del)) toast(`已同步休假／出差／上課：新增 ${lv.add}、更新 ${lv.upd}、移除 ${lv.del} 天`);
+  return lv;
 }
 async function msCheck(manual, list, bg){
   const cfg = msCfg();
@@ -2863,7 +2875,11 @@ async function msTick(){
   if (Date.now() - msLastPing < MS_EVERY || navigator.onLine === false) return;
   msTicking = true; msLastPing = Date.now();   // 失敗也等下一輪，不連續重試
   try {
-    if (msBusy() || !cfg.surveyor || !cfg.check) await msFetch("/api/surveyors").catch(() => {});
+    if (msBusy() || !cfg.surveyor || !cfg.check) {
+      // 不檢查新案件（或正在編輯）時，休假／出差／上課照樣自動同步；沒開同步就只喚醒伺服器
+      if (cfg.surveyor && cfg.leaves) await msLeavesBg();
+      else await msFetch("/api/surveyors").catch(() => {});
+    }
     else await msCheck(false, null, true);
   } catch(e){ /* 定時檢查失敗不打擾，狀態燈會顯示 */ }
   finally { msTicking = false; }
