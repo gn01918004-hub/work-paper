@@ -961,13 +961,14 @@ tbody tr.insp:hover td{background:color-mix(in srgb,var(--lv-trip) 16%,var(--sur
 (() => {
 const BUILD = "artifact";
 const TEST_BUILD = false; /* 打包測試版時改為 true：使用獨立的資料，不影響正式版 */
-const VERSION = "3.30.2";
+const VERSION = "3.31.0";
 /* 離線版檢查更新：讀取 GitHub Releases 的最新版（讀不到時改讀倉庫裡的版本檔），新版本固定從 releases/latest/download/survey-cases.html 下載 */
 const RELEASE_API = "https://api.github.com/repos/gn01918004-hub/work-paper/releases/latest";
 const UPDATE_URL = "https://raw.githubusercontent.com/gn01918004-hub/work-paper/main/release/version.json";
 const DOWNLOAD_URL = "https://github.com/gn01918004-hub/work-paper/releases/latest/download/survey-cases.html";
 /* 更新紀錄（與 CHANGELOG.md 同步）：第一筆為目前版本 */
 const CHANGELOG = [
+  {v:"3.31.0", date:"2026-12-18", title:"已過的案件被改日期時，可當作延期", items:["Map-Scheduler 把已經過的案件直接改到別天（該按延期卻按成改日期）時，同步視窗預設「當作延期」：原日期留延期紀錄，新日期另成一件，不會讓原本那天的紀錄消失", "也可以選「直接改日期」或「保留目前」；之後 Map-Scheduler 補按延期，會自動對應到新案件，不會重複"]},
   {v:"3.30.2", date:"2026-12-18", title:"手機版頂部變精簡", items:["手機版頂部收斂：工具列一列、分頁一列、日期與按鈕一列，頂部高度約剩原本一半，下面的案件看得更多", "手機上按鈕縮成「＋ 休假」「＋ 案件」，功能不變"]},
   {v:"3.30.1", date:"2026-12-18", title:"補上 2027 年國定假日", items:["內建 2027 年（民國 116 年）國定假日與補假，行事曆、工作日、多日作業與跨日休假同步都會跳過","已經設定過的 2027 年月份，會自動把國定假日從工作日拿掉","之後的年度：連上 Map-Scheduler 時自動取得最新的國定假日，不用再等改版"]},
   {v:"3.30.0", date:"2026-12-18", title:"段代碼只能用對照表裡的", items:["輸入對照表裡沒有的段代碼時，顯示「查無段代碼，請先至段代碼對照新增」，案件不能儲存（連件也一樣）","可以在案件畫面上直接填段名、選鄉鎮「加入並選用」，填好的案件資料不會不見","段代碼開頭的 0 可省略，例 0306 會自動對到 306"]},
@@ -2782,8 +2783,9 @@ function msChanges(mine, list = mine){
   return Object.assign(out, {auto});
 }
 /* 套用 Map-Scheduler 的延期：原案件改「延期」；對方有新案件時，複製一筆到新日期並對應到對方的新案件 */
-async function msApplyPostpone(c, pp){
-  const orig = {...c, status:PP, ppReason:pp.reason || c.ppReason || "", extPp:true};
+async function msApplyPostpone(c, pp, local){
+  /* local：Map-Scheduler 只改了日期（沒有按延期），本系統當作延期處理：原日期留紀錄，新案件沿用同一個 Map-Scheduler 案件 */
+  const orig = {...c, status:PP, ppReason:pp.reason || c.ppReason || "", ...(local ? {} : {extPp:true})};
   if (!pp.to) { await saveCase(orig); return; }
   const n = msToCase(pp.to).c;
   if (!orig.id) orig.id = genId();
@@ -2832,6 +2834,8 @@ async function msAutoFill(auto){
   return n;
 }
 const whenTxt = (d, t) => d ? `${md(d)}（週${dow(d)}）${t ? " " + esc(t) : ""}` : "未排";
+/* 已經過的案件在 Map-Scheduler 被改到別天（多半是該按延期卻按成改日期） */
+const msPastMove = f => !!(f.dateChanged && !f.pp && !f.ppCancel && f.c.sched && f.c.sched < TODAY && f.sched && f.sched !== f.c.sched && f.c.status !== PP && f.c.status !== EXP);
 function openMsChg(list){
   msChgPending = list;
   $("#mscTitle").textContent = `Map-Scheduler 有 ${list.length} 件資料變動`;
@@ -2842,7 +2846,8 @@ function openMsChg(list){
       ...(f.ppCancel ? [["辦理情形", esc(stText(c)), "取消延期（Map-Scheduler 已取消）"]] : []), ...f.fields.map(d => [d.label, esc(fieldTxt(d.f, d.from)), esc(fieldTxt(d.f, d.to))])];
     return `<tr><td><b>${esc(c.type)}</b><span class="sub">${esc(s ? s.name : c.sec || "")} ${esc(c.lot || "")}・${esc(appText(c))}</span></td><td class="num">${esc(c.no || "")}</td>
       <td>${lines.map(([k, a]) => `<div class="chg"><span class="k">${k}</span>${a}</div>`).join("")}</td><td style="color:var(--gnss);font-weight:700">${lines.map(([k, , b]) => `<div class="chg"><span class="k">${k}</span>→ ${b}</div>`).join("")}</td>
-      <td><select class="cellsel" data-i="${i}" aria-label="第 ${i + 1} 件"><option value="apply" selected>改成新的</option><option value="keep">保留目前</option></select></td></tr>`; }).join("");
+      <td><select class="cellsel" data-i="${i}" aria-label="第 ${i + 1} 件">${msPastMove(f) ? `<option value="pp" selected>當作延期</option><option value="apply">直接改日期</option>` : `<option value="apply" selected>改成新的</option>`}<option value="keep">保留目前</option></select>
+        ${msPastMove(f) ? `<div class="sub" style="color:var(--warn);margin-top:4px">原排定 ${md(c.sched)} 已過，Map-Scheduler 卻是直接改日期（沒有按延期）。建議「當作延期」：${md(c.sched)} 留延期紀錄，${md(f.sched)} 另成一件</div>` : ""}</td></tr>`; }).join("");
   $("#scrim").hidden = false; $("#mschg").hidden = false; $("#mscGo").focus();
 }
 function closeMsChg(){ if ($("#mschg").hidden) return; $("#mschg").hidden = true; if ($("#drawer").hidden && $("#mdlg").hidden && $("#msdlg").hidden && $("#msnew").hidden) $("#scrim").hidden = true; }
@@ -2852,6 +2857,12 @@ async function mscGo(){
   let n = 0;
   try {
     for (const [i, f] of msChgPending.entries()) {
+      if (pick[i] === "pp") {   // 當作延期：原日期留延期紀錄，新日期另成一筆（沿用同一個 Map-Scheduler 案件）
+        n++;
+        const fieldsPatch = Object.fromEntries(f.fields.map(d => [d.f, msFieldVal(d.f, d.to)]));
+        await msApplyPostpone(tidy({...f.c, ...f.fill, ...fieldsPatch}), {to:f.x, reason:`Map-Scheduler 改到 ${md(f.sched)}`}, true);
+        continue;
+      }
       const apply = pick[i] === "apply"; if (apply) n++;
       const patch = apply ? {...(f.dateChanged ? {sched:f.sched, time:f.time, schedEnd:f.schedEnd || undefined} : {}), ...Object.fromEntries(f.fields.map(d => [d.f, msFieldVal(d.f, d.to)]))} : {};
       const keep = f.dateOnly ? {} : {extSched:f.sched, extTime:f.time, extSchedEnd:f.schedEnd || "", extVals:f.vals};   // 記下對方最新的值，同一次變更不會再提示；空白欄位一律補上
