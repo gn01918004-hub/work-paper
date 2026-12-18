@@ -352,6 +352,7 @@ td.note{white-space:pre-line;min-width:140px;max-width:260px;color:var(--ink-2)}
 .readout .nm{font-size:16px;font-weight:700}
 .readout .tn{color:var(--band-ink-2)}
 .readout .bad{color:var(--tape)}
+.readout{flex-wrap:wrap}.readout .qa{display:flex;flex-direction:column;gap:6px;flex:1;min-width:0}.readout .qa-f{display:flex;flex-wrap:wrap;gap:6px;align-items:center;color:var(--band-ink-2)}.readout .qa-f .in{height:30px;padding:0 8px;width:auto;min-width:0;flex:1 1 120px;max-width:200px}.readout .qa .btn.ghost{align-self:flex-start}
 .dr-b{flex:1;overflow:auto;padding:18px 20px;display:grid;grid-template-columns:1fr 1fr;gap:14px 14px;align-content:start}
 .dr-f{display:flex;gap:8px;justify-content:space-between;padding:12px 20px;border-top:1px solid var(--line);flex-wrap:wrap;align-items:center}
 .f{display:flex;flex-direction:column;gap:5px;min-width:0}
@@ -941,13 +942,14 @@ tbody tr.insp:hover td{background:color-mix(in srgb,var(--lv-trip) 16%,var(--sur
 (() => {
 const BUILD = "artifact";
 const TEST_BUILD = false; /* 打包測試版時改為 true：使用獨立的資料，不影響正式版 */
-const VERSION = "3.29.0";
+const VERSION = "3.30.0";
 /* 離線版檢查更新：讀取 GitHub Releases 的最新版（讀不到時改讀倉庫裡的版本檔），新版本固定從 releases/latest/download/survey-cases.html 下載 */
 const RELEASE_API = "https://api.github.com/repos/gn01918004-hub/work-paper/releases/latest";
 const UPDATE_URL = "https://raw.githubusercontent.com/gn01918004-hub/work-paper/main/release/version.json";
 const DOWNLOAD_URL = "https://github.com/gn01918004-hub/work-paper/releases/latest/download/survey-cases.html";
 /* 更新紀錄（與 CHANGELOG.md 同步）：第一筆為目前版本 */
 const CHANGELOG = [
+  {v:"3.30.0", date:"2026-12-18", title:"段代碼只能用對照表裡的", items:["輸入對照表裡沒有的段代碼時，顯示「查無段代碼，請先至段代碼對照新增」，案件不能儲存（連件也一樣）","可以在案件畫面上直接填段名、選鄉鎮「加入並選用」，填好的案件資料不會不見","段代碼開頭的 0 可省略，例 0306 會自動對到 306"]},
   {v:"3.29.0", date:"2026-12-17", title:"協辦案件、段資料同步", items:["從 Map-Scheduler 同步時，自己協辦的案件也會帶進來，備註欄標「協辦（主辦 ○○）」；自己主辦、有人協辦的標「協辦 ○○」","Map-Scheduler 改了協辦或主辦，這裡直接跟著更新，不跳視窗詢問","Map-Scheduler「段資料管理」新增或修改的段代碼，同步時自動補進段代碼表，新案件的地段對得到","Map-Scheduler 把重複登記的協辦案件併成一筆後，這裡已匯入的那筆會自動改對應到合併後的案件，不會多出一筆"]},
   {v:"3.28.0", date:"2026-12-12", title:"出差／上課合併、休假自動同步", items:["「出差」與「上課」合併成一種「出差／上課」（紫色），和 Map-Scheduler 一致；舊資料、匯入的 Excel 與同步帶入的舊名稱都會自動改成新名稱","休假／出差／上課的同步和新案件檢查分開：就算關掉「自動檢查新案件」，或正在編輯案件、有視窗開著，也會照樣每隔幾分鐘自動同步","Map-Scheduler 把一天一天的請假合成連續一段後，這裡會跟著更新，不會重複"]},
   {v:"3.27.1", date:"2026-12-02", title:"多日作業說明改放備註", items:["排程表的多日作業說明改放在備註欄（比照延期），不再擠到種類、收件日期而讓排版跑掉","接續的日子在收件日期欄只簡單標「第2/3天」"]},
@@ -2043,13 +2045,21 @@ function setKind(k){
   if (S.subs) $("#linkBox").hidden = !S.subs.length || k !== "case";
   drawReadout();
 }
+/* v3.30.0 段代碼只能用對照表裡的（查不到段代碼就對不到地段、也查不到座標）；開頭的 0 可省略 */
+const SEC_MSG = "查無段代碼，請先至段代碼對照新增";
+const fixSec = v => { v = String(v || "").trim(); if (!v || SECMAP.has(v)) return v; const n = /^\d+$/.test(v) ? String(Number(v)) : v; return SECMAP.has(n) ? n : v; };
 function drawReadout(){
   const r = $("#readout");
   if (S.kind === "leave") { const d = $("#cSched").value; r.innerHTML = `<span class="code ${LEAVES[S.lv]}" style="color:var(--lv)">${esc(S.lv)}</span>` + (d ? `<span class="nm">${md(d)} 週${dow(d)}</span><span class="tn">這天會以斜線標示</span>` : `<span class="tn">選擇日期</span>`); return; }
-  const v = $("#cSec").value.trim(), s = SECMAP.get(v);
+  const v = fixSec($("#cSec").value), s = SECMAP.get(v);
+  const towns = [...new Set(S.sections.map(x => x.town))];
   r.innerHTML = !v ? `<span class="tn">輸入段代碼，地段與鎮別會自動帶出</span>`
     : s ? `<span class="code">${esc(v)}</span><span class="nm">${esc(s.name)}</span><span class="tn">${esc(s.town)}</span>`
-    : `<span class="code bad">${esc(v)}</span><span class="bad">查無此段代碼</span><button class="btn sm ghost" type="button" data-act="addsec">新增到對照表</button>`;
+    : `<span class="code bad">${esc(v)}</span><span class="qa"><span class="bad" id="secBad">${SEC_MSG}</span>`
+      + (/^\d+$/.test(v) ? `<span class="qa-f">在這裡直接新增（填好的案件資料不會不見）：<input class="in" id="qaName" placeholder="段名，例 大南窩段" aria-label="段名">`
+        + `<select class="in" id="qaTown" aria-label="鄉鎮">${towns.map(t => `<option>${esc(t)}</option>`).join("")}</select>`
+        + `<button class="btn sm primary" type="button" data-act="qasec">加入並選用</button></span>` : `<span class="tn">段代碼只能是數字</span>`)
+      + `<button class="btn sm ghost" type="button" data-act="addsec">到段代碼對照</button></span>`;
 }
 function agentHint(){
   const a = S.agents.find(x => x.name === $("#cAgent").value.trim());
@@ -2124,13 +2134,17 @@ function collectForm(){
   const c = {...(base || {}), kind:"case", type:$("#cType").value, sched, time, recv:$("#cRecv").value, no:$("#cNo").value.trim(),
     notice:S.notice, sec:$("#cSec").value.trim(), lot:$("#cLot").value.trim(), applicant:$("#cApp").value.trim(),
     agent:$("#cAgent").value.trim(), inst:[...S.inst], status:S.status, note, word:$("#cWord").value.trim()};
+  c.sec = fixSec(c.sec);
+  if (c.sec && !SECMAP.has(c.sec)) { toast(SEC_MSG); drawReadout(); $("#cSec").focus(); return null; }
   if (COURT_TYPES.has(c.type)) { c.courtDiv = $("#cCourtDiv").value.trim(); c.courtNo = $("#cCourtNo").value.trim(); } else { delete c.courtDiv; delete c.courtNo; }
   if (c.status === PP) {
     c.ppReason = $("#cPpReason").value.trim();
     const nd = $("#cPpDate").value;
     if (nd && !(base && base.postponedTo)) c._postpone = {nd, nt:$("#cPpTime").value};   // 有選日期：存檔時複製一筆到延期日期
   } else delete c.ppReason;
-  const subs = S.subs.map(x => ({no:(x.no || "").trim(), type:x.type || "", sec:(x.sec || "").trim(), lot:(x.lot || "").trim()})).filter(x => x.no || x.lot || x.sec);
+  const subs = S.subs.map(x => ({no:(x.no || "").trim(), type:x.type || "", sec:fixSec(x.sec), lot:(x.lot || "").trim()})).filter(x => x.no || x.lot || x.sec);
+  const badSub = subs.findIndex(x => x.sec && !SECMAP.has(x.sec));
+  if (badSub >= 0) { toast(`連件第 ${badSub + 1} 件（段代碼 ${subs[badSub].sec}）：${SEC_MSG}`); return null; }
   if (subs.length) c.subs = subs; else delete c.subs;
   if (STAMPED.has(c.status) && $("#cStampAt").value) c.statusAt = $("#cStampAt").value; else delete c.statusAt;
   if (c.status === "補正" && c.statusAt) c.corrDue = addDays(c.statusAt.slice(0,10), CORR_DAYS); else delete c.corrDue;
@@ -3200,7 +3214,15 @@ $("#statusGrid").onclick = e => {
 };
 $("#cStampAt").oninput = writeStamp;
 $("#cSec").oninput = drawReadout; $("#cSched").oninput = () => S.kind === "leave" && drawReadout(); $("#cAgent").oninput = agentHint;
-$("#readout").onclick = e => {
+$("#readout").onclick = async e => {
+  if (e.target.closest('[data-act="qasec"]')) {
+    const code = fixSec($("#cSec").value), name = ($("#qaName")?.value || "").trim(), town = $("#qaTown")?.value || "";
+    if (!name) { $("#qaName").focus(); return; }
+    const nm = name.includes("段") ? name : name + "段";
+    S.sections.push({code, name:nm, town});
+    try { await saveLists(); $("#cSec").value = code; drawReadout(); toast(`已加入段代碼 ${code} ${nm}`); } catch(err){ writeFailed(err); }
+    return;
+  }
   if (!e.target.closest('[data-act="addsec"]')) return;
   const code = $("#cSec").value.trim(); closeDrawer(); go("sec"); secFormReset(); $("#sCode").value = code; $("#sName").focus();
 };
@@ -3303,6 +3325,7 @@ $("#vBody").addEventListener("click", e => { if (e.target.id === "vCheck") check
 $("#dSave").onclick = submitDrawer;
 $("#cNoteClr").onclick = () => { const ta = $("#cNote"); if (!ta.value) return; ta.value = ""; ta.dispatchEvent(new Event("input", {bubbles:true})); ta.focus(); toast("備註已清空，按「儲存」才會生效；不想清空就直接關閉"); };
 $("#caseForm").onsubmit = e => { e.preventDefault(); submitDrawer(); };
+$("#readout").onkeydown = e => { if (e.key === "Enter" && e.target.id === "qaName") { e.preventDefault(); $("#readout [data-act=qasec]")?.click(); } };
 /* 延期後的新案件不提供刪除，改為「取消延期」；延期的原案件可刪除或取消延期 */
 const delButtons = c => !c ? "" : (c.postponedFrom && c.status !== PP) ? `<button class="btn danger" type="button" id="dCancelPp">取消延期</button>`
   : `<button class="btn danger" type="button" id="dDelete">刪除</button>${c.status === PP && !isLeave(c) ? ` <button class="btn" type="button" id="dCancelPp">取消延期</button>` : ""}`;
