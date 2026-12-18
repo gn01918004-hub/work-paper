@@ -583,6 +583,25 @@ tbody tr.insp:hover td{background:color-mix(in srgb,var(--lv-trip) 16%,var(--sur
   .today .big{font-size:34px}
 }
 @media (max-width:560px){.strip{grid-template-columns:repeat(3,minmax(0,1fr))}.strip .cell:nth-child(n+4){display:none}.kpi{padding:12px}.kpi .ring{display:none}}
+/* 手機：工具列、日期與按鈕各收成一列，頂部不再占掉半個畫面 */
+@media (max-width:560px){
+  .side{gap:6px 8px;padding-top:8px;padding-bottom:6px}
+  .brand{padding:0;gap:8px}.brand svg{width:26px;height:26px}.brand small{display:none}.brand b{font-size:15px}
+  .side-foot{gap:5px;flex-wrap:nowrap}.side-foot .sbtn{padding:7px}
+  .vbtn .vnum{display:none}
+  .nav button{padding:6px 10px}
+  .band-in{flex-wrap:nowrap;align-items:center;gap:10px;padding-block:10px 8px}
+  .today{flex-direction:row;align-items:baseline;gap:8px;min-width:0}
+  .today .lbl,.today .sub{display:none}
+  .today .big{font-size:26px;white-space:nowrap}
+  .band-actions{flex-wrap:nowrap;gap:6px;margin-left:auto}
+  .band-actions .btn{padding:7px 10px}
+  .band-actions .lg,.band-actions kbd{display:none}
+  .strip{padding-bottom:10px;gap:5px}
+  .strip .cell{min-height:0;padding:5px 7px 6px;gap:2px}
+  .strip .cell .d b{font-size:15px}
+}
+@media (max-width:430px){.brand div{display:none}}
 @media (prefers-reduced-motion:no-preference){
   .drawer{animation:slide .22s cubic-bezier(.2,.8,.2,1)}@keyframes slide{from{transform:translateX(40px);opacity:.4}}
   .dialog{animation:pop .18s ease-out}@keyframes pop{from{opacity:0;transform:translate(-50%,-46%)}}
@@ -626,8 +645,8 @@ tbody tr.insp:hover td{background:color-mix(in srgb,var(--lv-trip) 16%,var(--sur
           <span class="sub" id="todaySub"></span>
         </div>
         <div class="band-actions">
-          <button class="btn ghost" type="button" id="btnLeave">＋ 休假／出差／上課</button>
-          <button class="btn primary" type="button" id="btnNew">＋ 新增案件 <kbd>N</kbd></button>
+          <button class="btn ghost" type="button" id="btnLeave" aria-label="休假／出差／上課">＋ 休假<span class="lg">／出差／上課</span></button>
+          <button class="btn primary" type="button" id="btnNew" aria-label="新增案件">＋ <span class="lg">新增</span>案件 <kbd>N</kbd></button>
         </div>
       </div>
       <div class="strip" id="strip" aria-label="接下來的工作日"></div>
@@ -942,13 +961,14 @@ tbody tr.insp:hover td{background:color-mix(in srgb,var(--lv-trip) 16%,var(--sur
 (() => {
 const BUILD = "artifact";
 const TEST_BUILD = false; /* 打包測試版時改為 true：使用獨立的資料，不影響正式版 */
-const VERSION = "3.30.1";
+const VERSION = "3.30.2";
 /* 離線版檢查更新：讀取 GitHub Releases 的最新版（讀不到時改讀倉庫裡的版本檔），新版本固定從 releases/latest/download/survey-cases.html 下載 */
 const RELEASE_API = "https://api.github.com/repos/gn01918004-hub/work-paper/releases/latest";
 const UPDATE_URL = "https://raw.githubusercontent.com/gn01918004-hub/work-paper/main/release/version.json";
 const DOWNLOAD_URL = "https://github.com/gn01918004-hub/work-paper/releases/latest/download/survey-cases.html";
 /* 更新紀錄（與 CHANGELOG.md 同步）：第一筆為目前版本 */
 const CHANGELOG = [
+  {v:"3.30.2", date:"2026-12-18", title:"手機版頂部變精簡", items:["手機版頂部收斂：工具列一列、分頁一列、日期與按鈕一列，頂部高度約剩原本一半，下面的案件看得更多", "手機上按鈕縮成「＋ 休假」「＋ 案件」，功能不變"]},
   {v:"3.30.1", date:"2026-12-18", title:"補上 2027 年國定假日", items:["內建 2027 年（民國 116 年）國定假日與補假，行事曆、工作日、多日作業與跨日休假同步都會跳過","已經設定過的 2027 年月份，會自動把國定假日從工作日拿掉","之後的年度：連上 Map-Scheduler 時自動取得最新的國定假日，不用再等改版"]},
   {v:"3.30.0", date:"2026-12-18", title:"段代碼只能用對照表裡的", items:["輸入對照表裡沒有的段代碼時，顯示「查無段代碼，請先至段代碼對照新增」，案件不能儲存（連件也一樣）","可以在案件畫面上直接填段名、選鄉鎮「加入並選用」，填好的案件資料不會不見","段代碼開頭的 0 可省略，例 0306 會自動對到 306"]},
   {v:"3.29.0", date:"2026-12-17", title:"協辦案件、段資料同步", items:["從 Map-Scheduler 同步時，自己協辦的案件也會帶進來，備註欄標「協辦（主辦 ○○）」；自己主辦、有人協辦的標「協辦 ○○」","Map-Scheduler 改了協辦或主辦，這裡直接跟著更新，不跳視窗詢問","Map-Scheduler「段資料管理」新增或修改的段代碼，同步時自動補進段代碼表，新案件的地段對得到","Map-Scheduler 把重複登記的協辦案件併成一筆後，這裡已匯入的那筆會自動改對應到合併後的案件，不會多出一筆"]},
