@@ -942,13 +942,14 @@ tbody tr.insp:hover td{background:color-mix(in srgb,var(--lv-trip) 16%,var(--sur
 (() => {
 const BUILD = "artifact";
 const TEST_BUILD = false; /* 打包測試版時改為 true：使用獨立的資料，不影響正式版 */
-const VERSION = "3.30.0";
+const VERSION = "3.30.1";
 /* 離線版檢查更新：讀取 GitHub Releases 的最新版（讀不到時改讀倉庫裡的版本檔），新版本固定從 releases/latest/download/survey-cases.html 下載 */
 const RELEASE_API = "https://api.github.com/repos/gn01918004-hub/work-paper/releases/latest";
 const UPDATE_URL = "https://raw.githubusercontent.com/gn01918004-hub/work-paper/main/release/version.json";
 const DOWNLOAD_URL = "https://github.com/gn01918004-hub/work-paper/releases/latest/download/survey-cases.html";
 /* 更新紀錄（與 CHANGELOG.md 同步）：第一筆為目前版本 */
 const CHANGELOG = [
+  {v:"3.30.1", date:"2026-12-18", title:"補上 2027 年國定假日", items:["內建 2027 年（民國 116 年）國定假日與補假，行事曆、工作日、多日作業與跨日休假同步都會跳過","已經設定過的 2027 年月份，會自動把國定假日從工作日拿掉","之後的年度：連上 Map-Scheduler 時自動取得最新的國定假日，不用再等改版"]},
   {v:"3.30.0", date:"2026-12-18", title:"段代碼只能用對照表裡的", items:["輸入對照表裡沒有的段代碼時，顯示「查無段代碼，請先至段代碼對照新增」，案件不能儲存（連件也一樣）","可以在案件畫面上直接填段名、選鄉鎮「加入並選用」，填好的案件資料不會不見","段代碼開頭的 0 可省略，例 0306 會自動對到 306"]},
   {v:"3.29.0", date:"2026-12-17", title:"協辦案件、段資料同步", items:["從 Map-Scheduler 同步時，自己協辦的案件也會帶進來，備註欄標「協辦（主辦 ○○）」；自己主辦、有人協辦的標「協辦 ○○」","Map-Scheduler 改了協辦或主辦，這裡直接跟著更新，不跳視窗詢問","Map-Scheduler「段資料管理」新增或修改的段代碼，同步時自動補進段代碼表，新案件的地段對得到","Map-Scheduler 把重複登記的協辦案件併成一筆後，這裡已匯入的那筆會自動改對應到合併後的案件，不會多出一筆"]},
   {v:"3.28.0", date:"2026-12-12", title:"出差／上課合併、休假自動同步", items:["「出差」與「上課」合併成一種「出差／上課」（紫色），和 Map-Scheduler 一致；舊資料、匯入的 Excel 與同步帶入的舊名稱都會自動改成新名稱","休假／出差／上課的同步和新案件檢查分開：就算關掉「自動檢查新案件」，或正在編輯案件、有視窗開著，也會照樣每隔幾分鐘自動同步","Map-Scheduler 把一天一天的請假合成連續一段後，這裡會跟著更新，不會重複"]},
@@ -1220,8 +1221,21 @@ function norm(c){
 const SEC_YL = [[300,"苑裡段北勢小段"],[306,"苑裡坑段水柳坡小段"],[308,"貓盂段貓盂小段"],[309,"田寮段"],[310,"舊社段"],[314,"芎蕉坑段"],[317,"南勢林段"],[319,"社苓段社苓小段"],[320,"山柑段山柑小段"],[321,"山柑段山柑尾小段"],[322,"房裡段"],[354,"苑港段"],[355,"西海段"],[356,"房南段"],[357,"苑東段"],[358,"苑西段"],[359,"苑南段"],[360,"苑北段"],[361,"苑中段"],[362,"新興段"],[363,"福田段"],[364,"中正段"],[365,"房北段"],[366,"泰田段"],[367,"社柑段"],[368,"田中段"],[369,"田心段"],[370,"鎮安段"],[372,"中山段"],[375,"玉山段"],[376,"玉豐段"],[377,"文山段"],[378,"新復北段"],[379,"新復南段"],[380,"新復東段"],[387,"啟心段"],[388,"上舘段"],[389,"火炎山段"],[390,"慈護段"],[391,"致民段"],[392,"十股段"],[393,"蕉埔段"],[397,"藍田段"],[399,"興隆段"],[1100,"苑坑段"],[1101,"中溝段"],[1102,"南山段"],[1103,"順天段"],[1108,"大埔北段"],[1109,"大埔南段"],[1110,"石頭坑段"],[1111,"南勢林坑段"],[1120,"石鎮段"]];
 const SEC_TX = [[324,"內湖島段"],[325,"新埔段"],[327,"北勢窩段"],[328,"烏眉坑段"],[329,"楓樹窩段"],[331,"圳頭段"],[336,"土城段"],[337,"南和段"],[338,"福興段"],[339,"大坪頂段"],[341,"五里牌段隘口寮小段"],[343,"五里牌段五里牌小段"],[344,"五里牌段羊寮小段"],[345,"五里牌段五福小段"],[346,"通東段"],[347,"通西段"],[348,"通南段"],[349,"通北段"],[350,"竹林段"],[351,"平元段"],[352,"海濱段"],[353,"南華段"],[381,"白沙段"],[382,"白東段"],[383,"內島段"],[384,"雲天段"],[385,"通灣段"],[386,"通平段"],[394,"保安林段"],[395,"內湖東段"],[396,"內湖西段"],[398,"北梅段"],[1104,"中山段"],[1105,"五南段"],[1106,"梅南東段"],[1107,"梅南西段"],[1112,"湖內段"],[1113,"下坪段"],[1114,"水尾段"],[1115,"上坪段"],[1116,"城南溪南段"],[1117,"城北段"],[1118,"城南段"],[1119,"大南窩段"]];
 const DEFAULT_SECTIONS = [...SEC_YL.map(([c,n]) => ({code:String(c), name:n, town:"苑裡"})), ...SEC_TX.map(([c,n]) => ({code:String(c), name:n, town:"通霄"}))];
-/* 國定假日（行政院人事總處 2026 年行事曆；新增月份時預設不勾選，可再調整） */
-const HOLIDAYS = {"2026-01-01":"元旦","2026-02-16":"春節","2026-02-17":"春節","2026-02-18":"春節","2026-02-19":"春節","2026-02-20":"春節","2026-02-27":"和平紀念日","2026-04-03":"兒童節","2026-04-06":"清明節","2026-05-01":"勞動節","2026-06-19":"端午節","2026-09-25":"中秋節","2026-10-09":"國慶日","2026-10-26":"光復節","2026-12-25":"行憲紀念日"};
+/* 國定假日（行政院人事總處行事曆，內建 2026、2027 年；新增月份時預設不勾選，可再調整）
+   v3.30.1 之後的年度：連上 Map-Scheduler 時自動取得它的國定假日（Map-Scheduler 會向政府行事曆資料自動更新），存在本機 */
+const HOLIDAYS = {"2027-01-01":"元旦","2027-02-04":"小年夜","2027-02-05":"除夕","2027-02-08":"春節","2027-02-09":"春節（補假）","2027-02-10":"春節（補假）","2027-03-01":"和平紀念日（補假）","2027-04-05":"清明節","2027-04-06":"兒童節（補假）","2027-04-30":"勞動節（補假）","2027-06-09":"端午節","2027-09-15":"中秋節","2027-09-28":"教師節","2027-10-11":"國慶日（補假）","2027-10-25":"光復節","2027-12-24":"行憲紀念日（補假）","2027-12-31":"元旦（補假）","2026-01-01":"元旦","2026-02-16":"春節","2026-02-17":"春節","2026-02-18":"春節","2026-02-19":"春節","2026-02-20":"春節","2026-02-27":"和平紀念日","2026-04-03":"兒童節","2026-04-06":"清明節","2026-05-01":"勞動節","2026-06-19":"端午節","2026-09-25":"中秋節","2026-10-09":"國慶日","2026-10-26":"光復節","2026-12-25":"行憲紀念日"};
+const MAKEUP = {};   // 週末補班日
+const LS_HOL = "survey-holidays-v1";
+const mergeHolidays = d => { if (!d) return; Object.entries(d.holidays || {}).forEach(([k, v]) => { const w = new Date(k + "T00:00:00").getDay(); if (!HOLIDAYS[k] && w > 0 && w < 6) HOLIDAYS[k] = v; }); Object.assign(MAKEUP, d.makeup || {}); };
+try { mergeHolidays(JSON.parse(localStorage.getItem(LS_HOL) || "null")); } catch(e){}
+let msHolAt = 0;
+async function msSyncHolidays(){
+  if (Date.now() - msHolAt < 6 * 3600e3) return;
+  let d; try { d = await msFetch("/api/holidays"); } catch(e){ return; }   // 舊版 Map-Scheduler 沒有這個 API：略過
+  if (!d || typeof d.holidays !== "object") return;
+  msHolAt = Date.now(); mergeHolidays(d);
+  try { localStorage.setItem(LS_HOL, JSON.stringify({holidays:d.holidays, makeup:d.makeup || {}})); } catch(e){}
+}
 
 /* ---------- 狀態 ---------- */
 const S = {
@@ -1370,6 +1384,7 @@ function rebuild(){
 function isWorkday(d){
   if (DAYOWNER.has(d)) return true;
   if (S.months[d.slice(0,7)]) return false;
+  if (MAKEUP[d]) return true;
   const w = parseISO(d).getDay(); return w > 0 && w < 6 && !HOLIDAYS[d];
 }
 
@@ -1442,9 +1457,22 @@ async function splitMovedExpand(){
   try { for (const [rec, cur] of pairs) { await saveCase(rec); await saveCase(cur); } toast(`已將 ${pairs.length} 筆擴大檢測改為「原日期留紀錄＋新案件」`); }
   catch(e){ writeFailed(e); }
 }
+/* v3.30.1 之前沒有 2027 年國定假日：已經設定過的 2027 年月份，把國定假日從工作日拿掉（只做一次） */
+async function fixHolidayMonths(){
+  const key = "3.30.1-holidays-2027";
+  if (S.migrations.includes(key)) return;
+  let n = 0;
+  Object.entries(S.months).forEach(([k, v]) => {
+    if (!k.startsWith("2027") || !v || !Array.isArray(v.days)) return;
+    const keep = v.days.filter(d => !HOLIDAYS[d]); n += v.days.length - keep.length; v.days = keep;
+  });
+  S.migrations = [...S.migrations, key];
+  try { await saveLists(); if (n) toast(`已把 2027 年 ${n} 個國定假日從工作日移除`); } catch(e){ writeFailed(e); }
+}
 async function runMigrations(){
   if (!S.canWrite) return;
   await splitMovedExpand();
+  await fixHolidayMonths();
   if (migRan) return;
   const todo = MIGRATIONS.filter(m => !S.migrations.includes(m.key));
   if (!todo.length) return;
@@ -2821,6 +2849,7 @@ const msAfterNew = () => { if (msChgPending.length) setTimeout(() => openMsChg(m
 /* 休假／出差／上課同步：Map-Scheduler 的請假是一段時間，這裡拆成每個工作日一筆（extLeave 記對方的 id）。
    對方新增、修改、刪除都會跟著更新；只動今天以後、由同步建立的那幾筆，自己登記的不動 */
 async function msSyncLeaves(){
+  if (msCfg().url) await msSyncHolidays();   // 先更新國定假日，跨日請假才不會排到假日
   const cfg = msCfg(); if (!cfg.leaves || !S.canWrite) return null;
   let list;
   try { list = await msFetch("/api/leaves"); } catch(e){ return null; }   // 舊版 Map-Scheduler 或連線問題：略過，不影響案件同步
