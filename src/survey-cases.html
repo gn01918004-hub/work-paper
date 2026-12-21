@@ -395,6 +395,7 @@ td.note{white-space:pre-line;min-width:140px;max-width:260px;color:var(--ink-2)}
 .qt button{border:1px solid var(--line);background:var(--surface);border-radius:6px;font-family:var(--f-num);font-size:12px;padding:2px 8px;color:var(--ink-2)}
 .qt button:hover{border-color:var(--gnss);color:var(--ink)}
 .qt button[aria-pressed="true"]{background:var(--gnss);border-color:var(--gnss);color:#fff}
+.pp-qt{margin-top:6px;gap:6px}.pp-qt button{font-family:var(--f-ui);font-size:12.5px;padding:3px 10px;border-radius:999px}
 #multiRow{margin-top:4px}
 .pp-panel{grid-column:1/-1;border:1px solid var(--warn);background:var(--warn-soft);border-radius:10px;padding:12px;display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .linkrow{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:10px 12px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line);font-size:13px}
@@ -705,7 +706,7 @@ tbody tr.insp:hover td{background:color-mix(in srgb,var(--lv-trip) 16%,var(--sur
               <button type="button" class="btn sm" id="geoNext" aria-label="下一個工作日">›</button>
               <button type="button" class="btn sm" id="geoReset" hidden>回到明天</button>
               <select class="in geo-sel" id="geoSpan" aria-label="顯示之後幾天的案件"><option value="7">之後 7 天</option><option value="14">之後 14 天</option><option value="30" selected>之後 30 天</option><option value="60">之後 60 天</option></select>
-              <label class="check"><input type="checkbox" id="geoCorr" checked> 補正中</label>
+              <label class="check" title="補正中的案件（排定日期已過），顯示位置與補正到期日"><input type="checkbox" id="geoCorr"> 補正中</label>
             </div>
           </div>
           <div class="geo-b">
@@ -883,9 +884,10 @@ tbody tr.insp:hover td{background:color-mix(in srgb,var(--lv-trip) 16%,var(--sur
     <div class="f full" data-for="case"><span class="lb">辦理情形</span><div class="stgrid" id="statusGrid"></div></div>
     <div class="f" data-for="case" data-st="現場抓點" hidden><label for="cInspDate">現場抓點日期</label><input class="in num dt" id="cInspDate"><span class="hint">會排在那天的行事曆與排程表上</span></div>
     <div class="f" data-for="case" data-st="現場抓點" hidden><label for="cInspTime">現場抓點時間</label><input class="in num" type="time" id="cInspTime"><div class="qt" data-qt="cInspTime"><button type="button" data-t="09:00">上午9點</button><button type="button" data-t="14:00">下午14點</button></div></div>
+    <div class="f" data-for="case" data-st="現場抓點" hidden><button type="button" class="btn sm danger" id="cInspCancel">取消現場抓點</button><span class="hint">恢復成抓點前的辦理情形，按「儲存」後生效</span></div>
     <div class="f" data-for="case" data-st="擴大檢測" hidden><label for="cExpDate">擴大檢測日期</label><input class="in num dt" id="cExpDate"><span class="hint">原案件留作紀錄，另複製一筆到新日期</span></div>
     <div class="f" data-for="case" data-st="擴大檢測" hidden><label for="cExpTime">擴大檢測時間</label><input class="in num" type="time" id="cExpTime"><div class="qt" data-qt="cExpTime"><button type="button" data-t="09:00">上午9點</button><button type="button" data-t="14:00">下午14點</button></div></div>
-    <div class="f full" data-for="case" data-st="延期" hidden><label for="cPpReason">延期理由</label><input class="in" id="cPpReason" list="dlPpReasons" placeholder="選擇或輸入，例 當日下雨" autocomplete="off"></div>
+    <div class="f full" data-for="case" data-st="延期" hidden><label for="cPpReason">延期理由</label><input class="in" id="cPpReason" list="dlPpReasons" placeholder="選擇或輸入，例 當日下雨" autocomplete="off"><div class="qt pp-qt" data-qt="cPpReason"><button type="button" data-t="當日下雨">當日下雨</button><button type="button" data-t="案情複雜需擴大檢測">案情複雜需擴大檢測</button><button type="button" data-t="現場會勘時間過長">現場會勘時間過長</button><button type="button" data-t="當日障礙物未清除（現已清除）">當日障礙物未清除（現已清除）</button></div></div>
     <div class="f" data-for="case" data-st="延期" data-pp-date hidden><label for="cPpDate">延期日期（可先不填）</label><input class="in num dt" id="cPpDate"><span class="hint">不填的話會提醒「尚未排定延期日期」</span></div>
     <div class="f" data-for="case" data-st="延期" data-pp-date hidden><label for="cPpTime">延期時間</label><input class="in num" type="time" id="cPpTime"><div class="qt" data-qt="cPpTime"><button type="button" data-t="09:00">上午9點</button><button type="button" data-t="14:00">下午14點</button></div></div>
     <div class="f full" data-for="case" data-st="延期" hidden><div class="toolbar"><button class="btn" type="button" id="btnNote">📄 產生延期便簽（A4）</button><span class="hint">依目前填的內容產生，可直接列印呈核</span></div></div>
@@ -1004,13 +1006,14 @@ tbody tr.insp:hover td{background:color-mix(in srgb,var(--lv-trip) 16%,var(--sur
 (() => {
 const BUILD = "artifact";
 const TEST_BUILD = false; /* 打包測試版時改為 true：使用獨立的資料，不影響正式版 */
-const VERSION = "3.32.0";
+const VERSION = "3.33.0";
 /* 離線版檢查更新：讀取 GitHub Releases 的最新版（讀不到時改讀倉庫裡的版本檔），新版本固定從 releases/latest/download/survey-cases.html 下載 */
 const RELEASE_API = "https://api.github.com/repos/gn01918004-hub/work-paper/releases/latest";
 const UPDATE_URL = "https://raw.githubusercontent.com/gn01918004-hub/work-paper/main/release/version.json";
 const DOWNLOAD_URL = "https://github.com/gn01918004-hub/work-paper/releases/latest/download/survey-cases.html";
 /* 更新紀錄（與 CHANGELOG.md 同步）：第一筆為目前版本 */
 const CHANGELOG = [
+  {v:"3.33.0", date:"2026-12-21", title:"地圖只看未來、現場抓點可改可取消", items:["現場規劃地圖只顯示未來：最早只能看明天，不再往前推到過去的日期；補正中的案件（排定日期已過）預設不顯示，要看再勾「補正中」（會記住）", "現場抓點可以改時間或取消：在排程表、行事曆或地圖上點現場抓點，會直接打開編輯畫面到抓點日期時間；新增「取消現場抓點」按鈕，恢復成抓點前的辦理情形", "延期理由欄位下方加上常用理由按鈕（當日下雨、案情複雜需擴大檢測、現場會勘時間過長、當日障礙物未清除），已有內容時也能一鍵改選", "Map-Scheduler 改日期時選「當作延期」，延期理由改為留空讓你自己選"]},
   {v:"3.32.0", date:"2026-12-18", title:"總覽改成現場規劃地圖", items:["總覽改成「現場規劃地圖」：預設以明天（下一個工作日）的案件為中心，按 ‹ › 往前後推移；地圖標出當天案件（依時間編號）、之後 7～60 天要測的案件（越淡越晚）與補正中案件", "右側清單依「離當天案件的距離」由近到遠排列，方便安排順路去現場抓點；點清單會在地圖上定位", "點案件（地圖或清單）可按「＋ 現場抓點」：自動選好辦理情形「現場抓點」、日期帶入地圖上的那天，確認後儲存", "座標：從 Map-Scheduler 同步的案件直接帶入；手動新增的案件會向 Map-Scheduler 依段＋地號查精確座標（需 Map-Scheduler v2.44.0），查不到時暫用該段的概略位置", "「接下來要測的案件」「補正中案件」併入地圖；本月種類分布移到下方", "修正 v3.30.2 起「新增案件」「休假／出差／上課」按鈕文字中間多一個空格"]},
   {v:"3.31.0", date:"2026-12-18", title:"已過的案件被改日期時，可當作延期", items:["Map-Scheduler 把已經過的案件直接改到別天（該按延期卻按成改日期）時，同步視窗預設「當作延期」：原日期留延期紀錄，新日期另成一件，不會讓原本那天的紀錄消失", "也可以選「直接改日期」或「保留目前」；之後 Map-Scheduler 補按延期，會自動對應到新案件，不會重複"]},
   {v:"3.30.2", date:"2026-12-18", title:"手機版頂部變精簡", items:["手機版頂部收斂：工具列一列、分頁一列、日期與按鈕一列，頂部高度約剩原本一半，下面的案件看得更多", "手機上按鈕縮成「＋ 休假」「＋ 案件」，功能不變"]},
@@ -1719,7 +1722,7 @@ function renderSelects(){
     .map(([v, t]) => `<option value="${esc(v)}"${v === fcur ? " selected" : ""}>${esc(t)}</option>`).join("");
   $("#dlAgents").innerHTML = S.agents.map(a => `<option value="${esc(a.name)}">`).join("");
   $("#dlCourts").innerHTML = [...new Set([...COURTS, ...real().filter(isCourt).map(c => c.applicant).filter(Boolean)])].map(n => `<option value="${esc(n)}">`).join("");
-  $("#dlPpReasons").innerHTML = [...new Set([...PP_REASONS, ...real().map(c => c.ppReason).filter(Boolean)])].map(n => `<option value="${esc(n)}">`).join("");
+  $("#dlPpReasons").innerHTML = [...new Set([...PP_REASONS, ...real().map(c => c.ppReason).filter(r => r && !r.startsWith("Map-Scheduler 改到"))])].map(n => `<option value="${esc(n)}">`).join("");
   $("#dlSections").innerHTML = S.sections.map(s => `<option value="${esc(s.code)}">${esc(s.town)} ${esc(s.name)}</option>`).join("");
   $("#dlTowns").innerHTML = [...new Set(S.sections.map(s => s.town))].map(t => `<option value="${esc(t)}">`).join("");
 }
@@ -1850,7 +1853,7 @@ const geoSpan = () => Number($("#geoSpan").value) || 30;
 const geoWhen = c => inspDate(c) ? {sched:inspDate(c), time:inspTime(c)} : {sched:c.sched, time:c.time};
 /* 地圖要畫的資料：當天（中心）、之後 N 天內未結案、補正中 */
 function geoData(){
-  const day = S.geoDay || geoHome(), to = addDays(day, geoSpan());
+  const day = S.geoDay && S.geoDay > geoHome() ? S.geoDay : geoHome(), to = addDays(day, geoSpan());   // 只看明天以後
   const center = (byDay().get(day) || []).filter(x => !isLeave(x.ref || x) && !STOPPED.has((x.ref || x).status) && (x.ref || x).status !== PP && (x.ref || x).status !== EXP)
     .map(x => ({c:x.ref || x, insp:!!x.insp, cont:!!x.cont, time:x.insp ? x.time : x.cont ? "" : x.time}));
   const seen = new Set(center.map(x => x.c.id));
@@ -1876,6 +1879,7 @@ function renderGeo(){
   const d = geoData(), home = geoHome();
   $("#geoDay").textContent = `${md(d.day)}（週${dow(d.day)}）${d.day === home ? "・明天" : d.day === TODAY ? "・今天" : ""}`;
   $("#geoReset").hidden = d.day === home;
+  $("#geoPrev").disabled = d.day <= home;   // 只看明天以後
   geoQueue([...d.center.map(x => x.c), ...d.future.map(x => x.c), ...d.corr]);
   geoSide(d);
   if (!msCfg().url && !Object.keys(GEO.pts).length) {
@@ -1922,9 +1926,9 @@ function geoDraw(){
     geoLayer = L.layerGroup().addTo(geoMap);
   } else geoMap.invalidateSize();
   geoLayer.clearLayers(); geoMarks = new Map();
-  const pop = (c, when) => { const g = geoOf(c);
+  const pop = (c, when, insp) => { const g = geoOf(c);
     return `<div class="gp"><b>${esc(c.type || "案件")}</b>　${geoLine(c)}<div class="s">${when}・${esc(appText(c) || "—")}${c.agent ? `・代理 ${esc(c.agent)}` : ""}</div>${g && g.ap ? `<div class="ap">位置為該段的概略位置</div>` : ""}
-      <div class="bt"><button type="button" data-open="${c.id}">開啟案件</button>${isClosed(c) || inspDate(c) === d.day ? "" : `<button type="button" class="i" data-insp="${c.id}">＋ ${md(d.day)} 現場抓點</button>`}</div></div>`; };
+      <div class="bt">${insp ? `<button type="button" class="i" data-inspedit="${c.id}">修改／取消現場抓點</button>` : `<button type="button" data-open="${c.id}">開啟案件</button>`}${insp || isClosed(c) || inspDate(c) === d.day ? "" : `<button type="button" class="i" data-insp="${c.id}">＋ ${md(d.day)} 現場抓點</button>`}</div></div>`; };
   const pin = (ll, cls, txt, size) => L.marker(ll, {icon:L.divIcon({className:"", html:`<div class="gpin ${cls}" style="width:${size}px;height:${size}px">${txt}</div>`, iconSize:[size, size], iconAnchor:[size / 2, size / 2]})});
   const pts = [], cpts = [];
   /* 同一個位置（例 同一段的概略位置）有好幾件時稍微錯開，才點得到 */
@@ -1939,7 +1943,7 @@ function geoDraw(){
     m.addTo(geoLayer); geoMarks.set(c.id, m); pts.push(ll); });
   d.center.forEach((x, i) => { const g = geoOf(x.c); if (!g) return; const ll = spread(g.ll);
     const m = pin(ll, (x.insp ? "i" : "c") + (g.ap ? " ap" : ""), i + 1, 30).setZIndexOffset(1000)
-      .bindPopup(pop(x.c, `${md(d.day)} ${x.insp ? "現場抓點" : x.cont ? "整天" : esc(x.time || "")}`)).bindTooltip(`${i + 1}. ${esc(x.c.type || "")} ${esc(x.c.lot || "")}`, {direction:"top", offset:[0, -12]});
+      .bindPopup(pop(x.c, `${md(d.day)} ${x.insp ? `現場抓點${x.time ? " " + esc(x.time) : ""}` : x.cont ? "整天" : esc(x.time || "")}`, x.insp)).bindTooltip(`${i + 1}. ${esc(x.c.type || "")} ${esc(x.c.lot || "")}`, {direction:"top", offset:[0, -12]});
     m.addTo(geoLayer); geoMarks.set(x.c.id, m); cpts.push(ll); });
   const has = pts.length + cpts.length;
   $("#geoMsg").hidden = !!has;
@@ -1970,12 +1974,13 @@ function geoInsp(id){
   setTimeout(() => $("#cInspTime").focus(), 60);
 }
 function geoBind(){
-  const shift = step => { S.geoDay = nextWd(S.geoDay || geoHome(), step); renderGeo(); };
+  const shift = step => { const n = nextWd(S.geoDay || geoHome(), step); S.geoDay = n <= geoHome() ? null : n; renderGeo(); };
+  try { $("#geoCorr").checked = localStorage.getItem("survey-geo-corr") === "1"; } catch(e){ $("#geoCorr").checked = false; }
   $("#geoPrev").onclick = () => shift(-1);
   $("#geoNext").onclick = () => shift(1);
   $("#geoReset").onclick = () => { S.geoDay = null; renderGeo(); };
   $("#geoSpan").onchange = () => renderGeo();
-  $("#geoCorr").onchange = () => renderGeo();
+  $("#geoCorr").onchange = () => { try { localStorage.setItem("survey-geo-corr", $("#geoCorr").checked ? "1" : "0"); } catch(e){} renderGeo(); };
   $("#geoSide").onkeydown = e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches(".gr")) { e.preventDefault(); e.target.click(); } };
   $("#geoSide").onclick = e => {
     const ib = e.target.closest("[data-insp]"); if (ib) { e.stopPropagation(); geoInsp(ib.dataset.insp); return; }
@@ -1986,6 +1991,7 @@ function geoBind(){
   };
   $("#geoMap").addEventListener("click", e => {
     const ib = e.target.closest("[data-insp]"); if (ib) { geoMap && geoMap.closePopup(); geoInsp(ib.dataset.insp); return; }
+    const ie = e.target.closest("[data-inspedit]"); if (ie) { geoMap && geoMap.closePopup(); openInsp(ie.dataset.inspedit); return; }
     const ob = e.target.closest("[data-open]"); if (ob) { geoMap && geoMap.closePopup(); openDrawer(S.cases.get(ob.dataset.open)); }
   });
   window.addEventListener("resize", () => { if (geoMap && S.view === "dash") geoMap.invalidateSize(); });
@@ -2080,7 +2086,7 @@ function rowHTML(c){
       note:`<td class="note">${multiNote(r)}${helpNote(r)}</td>`,
     }) + `</tr>`; }
   if (c.insp) { const r = c.ref;
-    return `<tr class="insp${c.sched === TODAY ? " istoday" : ""}" data-goto="${r.id}" data-d="${c.sched}" title="點一下前往原案件">${dateCell(c)}` + cellsHTML({
+    return `<tr class="insp${c.sched === TODAY ? " istoday" : ""}" data-inspedit="${r.id}" data-d="${c.sched}" title="點一下修改時間或取消現場抓點">${dateCell(c)}` + cellsHTML({
       type:`<td><b>${esc(r.type)}</b><span class="lkb insp">現場抓點</span></td>`, sec:secCell(r), lot:`<td class="num">${esc(r.lot)}${lkChip(r)}</td>`,
       applicant:`<td>${esc(appText(r))}</td>`, agent:`<td>${esc(r.agent)}</td>`, no:`<td class="num">${esc(r.no)}</td>`,
       recv:null, notice:null, inst:null, status:null, note:null,
@@ -2237,7 +2243,7 @@ function renderCal(){
           <span class="r1"><span>${esc(c.ref.type || "案件")}</span><span class="tm">${multiTag(c.ref, k)}</span></span>
           ${secOf(c.ref) || c.ref.lot ? `<span class="r">${esc(secOf(c.ref)?.name || c.ref.sec || "")} <span class="num">${esc(c.ref.lot || "")}</span></span>` : ""}
           ${appText(c.ref) ? `<span class="r">${esc(appText(c.ref))}</span>` : ""}</div>`
-        : c.insp ? `<div class="ev insp" data-goto="${c.ref.id}" title="${esc(["現場抓點", c.time, c.ref.type, secOf(c.ref)?.name, c.ref.lot, appText(c.ref), "點一下前往原案件"].filter(Boolean).join("・"))}">
+        : c.insp ? `<div class="ev insp" data-inspedit="${c.ref.id}" title="${esc(["現場抓點", c.time, c.ref.type, secOf(c.ref)?.name, c.ref.lot, appText(c.ref), "點一下修改時間或取消現場抓點"].filter(Boolean).join("・"))}">
           <span class="r1"><span>抓點・${esc(c.ref.type || "案件")}</span>${c.time ? `<span class="tm">${esc(c.time)}</span>` : ""}</span>
           ${c.ref.no ? `<span class="r">編號 <span class="num">${esc(c.ref.no)}</span></span>` : ""}
           ${secOf(c.ref) || c.ref.lot ? `<span class="r">${esc(secOf(c.ref)?.name || c.ref.sec || "")} <span class="num">${esc(c.ref.lot || "")}</span></span>` : ""}
@@ -2447,7 +2453,8 @@ function collectForm(){
     const d = $("#cInspDate").value;
     if (!d) { toast("請選擇現場抓點日期"); stRows(); $("#cInspDate").focus(); return null; }
     c.inspectAt = `${d}T${$("#cInspTime").value}`;
-  } else delete c.inspectAt;
+    if (!(base && base.status === INSP)) c.inspPrev = base && base.status !== INSP ? base.status || "" : "";   // 記下抓點前的辦理情形，取消時恢復
+  } else { delete c.inspectAt; delete c.inspPrev; }
   delete c.expandFromDate; delete c.expandFromTime;
   if (c.status === EXP && !(base && base.status === EXP)) {   // 這次才改成擴大檢測：要填新的日期，存檔時複製一筆過去
     const nd = $("#cExpDate").value;
@@ -2572,6 +2579,12 @@ async function expand(cur, nd, nt){
     toast(`已擴大檢測，新案件排在 ${md(nd)}${nt ? " " + nt : ""}`);
     gotoCase(copy.id);
   } catch(e){ writeFailed(e); }
+}
+/* 點現場抓點：打開原案件，直接到抓點日期時間，可改時間或取消 */
+function openInsp(id){
+  const c = S.cases.get(id); if (!c) { toast("找不到這筆案件，可能已被刪除"); return; }
+  openDrawer(c);
+  setTimeout(() => { const f = $("#cInspTime").closest(".f"); if (f && !f.hidden) { f.scrollIntoView({block:"center"}); $("#cInspTime").focus(); } }, 80);
 }
 function gotoCase(id){
   const c = S.cases.get(id);
@@ -3106,7 +3119,7 @@ async function mscGo(){
       if (pick[i] === "pp") {   // 當作延期：原日期留延期紀錄，新日期另成一筆（沿用同一個 Map-Scheduler 案件）
         n++;
         const fieldsPatch = Object.fromEntries(f.fields.map(d => [d.f, msFieldVal(d.f, d.to)]));
-        await msApplyPostpone(tidy({...f.c, ...f.fill, ...fieldsPatch}), {to:f.x, reason:`Map-Scheduler 改到 ${md(f.sched)}`}, true);
+        await msApplyPostpone(tidy({...f.c, ...f.fill, ...fieldsPatch}), {to:f.x, reason:""}, true);   // 理由留空，讓使用者自己選
         continue;
       }
       const apply = pick[i] === "apply"; if (apply) n++;
@@ -3386,6 +3399,7 @@ $("#listEmpty").onclick = e => {
 function rowsClick(e){
   if (e.target.closest(".cellsel")) return;   // 下拉選單不開啟編輯畫面
   const m = e.target.closest("[data-more]"); if (m) { loadMore(Number(m.dataset.more)); return; }
+  const ie = e.target.closest("[data-inspedit]"); if (ie) { openInsp(ie.dataset.inspedit); return; }
   const g = e.target.closest("[data-goto]"); if (g) { gotoCase(g.dataset.goto); return; }
   const tr = e.target.closest("tr"); if (!tr) return;
   if (tr.dataset.slot) openDrawer(null, {sched:tr.dataset.slot});
@@ -3400,6 +3414,7 @@ $("#unschedTools").addEventListener("click", e => {
 });
 ["#rows", "#unschedRows"].forEach(id => $(id).addEventListener("change", e => { if (e.target.classList.contains("cellsel")) quickSet(e.target); }));
 $("#cal").onclick = e => {
+  const ie = e.target.closest(".ev[data-inspedit]"); if (ie) { openInsp(ie.dataset.inspedit); return; }
   const g = e.target.closest(".ev[data-goto]"); if (g) { gotoCase(g.dataset.goto); return; }
   const ev = e.target.closest(".ev[data-id]"); if (ev) { openDrawer(S.cases.get(ev.dataset.id)); return; }
   const d = e.target.closest(".day[data-date]"); if (d) openDrawer(null, {sched:d.dataset.date});
@@ -3506,6 +3521,12 @@ function writeStamp(){
   const due = S.status === "補正" ? `・到期 ${addDays(d, CORR_DAYS).slice(5).replace("-", "/")}` : "";
   ta.value = `【${S.status} ${d.replace(/-/g, "/")} ${t}${due}】` + (rest ? "\n" + rest : "");
 }
+$("#cInspCancel").onclick = () => {
+  const base = S.editing ? S.cases.get(S.editing) : null;
+  S.status = (base && base.status !== INSP ? base.status : base && base.inspPrev) || "";
+  drawStatus(); stRows(); $("#stampRow").hidden = !STAMPED.has(S.status); corrInfo();
+  toast(`已取消現場抓點${S.status ? `，恢復為「${S.status}」` : ""}，按「儲存」後生效`);
+};
 $("#statusGrid").onclick = e => {
   const b = e.target.closest("button"); if (!b) return;
   S.status = b.dataset.v === S.status ? "" : b.dataset.v; drawStatus();
