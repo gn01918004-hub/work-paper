@@ -627,6 +627,8 @@ tbody tr.insp:hover td{background:color-mix(in srgb,var(--lv-trip) 16%,var(--sur
 .gr .gi{display:block;margin-top:3px;font-size:11.5px;padding:2px 7px;border-radius:999px;border:1px solid var(--lv-trip);color:var(--lv-trip);background:none;cursor:pointer}
 .gr .gi:hover{background:color-mix(in srgb,var(--lv-trip) 12%,transparent)}
 .geo-empty{padding:14px;color:var(--ink-3);font-size:13px}
+.geo-route{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 14px;border-top:1px solid var(--line-2);font-size:13px;background:color-mix(in srgb,var(--tape) 6%,var(--surface))}
+.geo-route small{color:var(--ink-3);margin-left:4px}.geo-route a{text-decoration:none;color:inherit}
 .gpin{display:grid;place-items:center;border-radius:50%;color:#fff;font-weight:800;font-size:13px;border:2.5px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35)}
 .gpin.c{background:var(--tape)}.gpin.i{background:var(--lv-trip)}
 .gpin.corr{border-radius:4px;transform:rotate(45deg);background:var(--warn)}
@@ -701,7 +703,7 @@ tbody tr.insp:hover td{background:color-mix(in srgb,var(--lv-trip) 16%,var(--sur
           <div class="card-h geo-h">
             <h3>現場規劃地圖</h3>
             <div class="geo-nav">
-              <button type="button" class="btn sm" id="geoPrev" aria-label="前一個工作日">‹</button>
+              <button type="button" class="btn sm" id="geoPrev" aria-label="前一天（最早到今天）">‹</button>
               <span class="geo-day" id="geoDay"></span>
               <button type="button" class="btn sm" id="geoNext" aria-label="下一個工作日">›</button>
               <button type="button" class="btn sm" id="geoReset" hidden>回到明天</button>
@@ -1006,13 +1008,14 @@ tbody tr.insp:hover td{background:color-mix(in srgb,var(--lv-trip) 16%,var(--sur
 (() => {
 const BUILD = "artifact";
 const TEST_BUILD = false; /* 打包測試版時改為 true：使用獨立的資料，不影響正式版 */
-const VERSION = "3.33.0";
+const VERSION = "3.34.0";
 /* 離線版檢查更新：讀取 GitHub Releases 的最新版（讀不到時改讀倉庫裡的版本檔），新版本固定從 releases/latest/download/survey-cases.html 下載 */
 const RELEASE_API = "https://api.github.com/repos/gn01918004-hub/work-paper/releases/latest";
 const UPDATE_URL = "https://raw.githubusercontent.com/gn01918004-hub/work-paper/main/release/version.json";
 const DOWNLOAD_URL = "https://github.com/gn01918004-hub/work-paper/releases/latest/download/survey-cases.html";
 /* 更新紀錄（與 CHANGELOG.md 同步）：第一筆為目前版本 */
 const CHANGELOG = [
+  {v:"3.34.0", date:"2026-12-21", title:"地圖可看今天、當天路線與導航", items:["現場規劃地圖可以看今天：預設仍開明天，按「‹」可退到今天（不會再往前到過去）", "當天路線：地圖上依時間順序把當天的案件與現場抓點用虛線連起來，清單上方顯示站數與直線距離", "「Google 地圖導航」按鈕：從你目前的位置依序導航到當天各站（最多 10 站）"]},
   {v:"3.33.0", date:"2026-12-21", title:"地圖只看未來、現場抓點可改可取消", items:["現場規劃地圖只顯示未來：最早只能看明天，不再往前推到過去的日期；補正中的案件（排定日期已過）預設不顯示，要看再勾「補正中」（會記住）", "現場抓點可以改時間或取消：在排程表、行事曆或地圖上點現場抓點，會直接打開編輯畫面到抓點日期時間；新增「取消現場抓點」按鈕，恢復成抓點前的辦理情形", "延期理由欄位下方加上常用理由按鈕（當日下雨、案情複雜需擴大檢測、現場會勘時間過長、當日障礙物未清除），已有內容時也能一鍵改選", "Map-Scheduler 改日期時選「當作延期」，延期理由改為留空讓你自己選"]},
   {v:"3.32.0", date:"2026-12-18", title:"總覽改成現場規劃地圖", items:["總覽改成「現場規劃地圖」：預設以明天（下一個工作日）的案件為中心，按 ‹ › 往前後推移；地圖標出當天案件（依時間編號）、之後 7～60 天要測的案件（越淡越晚）與補正中案件", "右側清單依「離當天案件的距離」由近到遠排列，方便安排順路去現場抓點；點清單會在地圖上定位", "點案件（地圖或清單）可按「＋ 現場抓點」：自動選好辦理情形「現場抓點」、日期帶入地圖上的那天，確認後儲存", "座標：從 Map-Scheduler 同步的案件直接帶入；手動新增的案件會向 Map-Scheduler 依段＋地號查精確座標（需 Map-Scheduler v2.44.0），查不到時暫用該段的概略位置", "「接下來要測的案件」「補正中案件」併入地圖；本月種類分布移到下方", "修正 v3.30.2 起「新增案件」「休假／出差／上課」按鈕文字中間多一個空格"]},
   {v:"3.31.0", date:"2026-12-18", title:"已過的案件被改日期時，可當作延期", items:["Map-Scheduler 把已經過的案件直接改到別天（該按延期卻按成改日期）時，同步視窗預設「當作延期」：原日期留延期紀錄，新日期另成一件，不會讓原本那天的紀錄消失", "也可以選「直接改日期」或「保留目前」；之後 Map-Scheduler 補按延期，會自動對應到新案件，不會重複"]},
@@ -1853,7 +1856,7 @@ const geoSpan = () => Number($("#geoSpan").value) || 30;
 const geoWhen = c => inspDate(c) ? {sched:inspDate(c), time:inspTime(c)} : {sched:c.sched, time:c.time};
 /* 地圖要畫的資料：當天（中心）、之後 N 天內未結案、補正中 */
 function geoData(){
-  const day = S.geoDay && S.geoDay > geoHome() ? S.geoDay : geoHome(), to = addDays(day, geoSpan());   // 只看明天以後
+  const day = S.geoDay && S.geoDay >= TODAY ? S.geoDay : geoHome(), to = addDays(day, geoSpan());   // 預設明天，最早可看今天
   const center = (byDay().get(day) || []).filter(x => !isLeave(x.ref || x) && !STOPPED.has((x.ref || x).status) && (x.ref || x).status !== PP && (x.ref || x).status !== EXP)
     .map(x => ({c:x.ref || x, insp:!!x.insp, cont:!!x.cont, time:x.insp ? x.time : x.cont ? "" : x.time}));
   const seen = new Set(center.map(x => x.c.id));
@@ -1879,7 +1882,7 @@ function renderGeo(){
   const d = geoData(), home = geoHome();
   $("#geoDay").textContent = `${md(d.day)}（週${dow(d.day)}）${d.day === home ? "・明天" : d.day === TODAY ? "・今天" : ""}`;
   $("#geoReset").hidden = d.day === home;
-  $("#geoPrev").disabled = d.day <= home;   // 只看明天以後
+  $("#geoPrev").disabled = d.day <= TODAY;   // 最早看到今天
   geoQueue([...d.center.map(x => x.c), ...d.future.map(x => x.c), ...d.corr]);
   geoSide(d);
   if (!msCfg().url && !Object.keys(GEO.pts).length) {
@@ -1893,6 +1896,9 @@ function geoDist(d){
   const pts = d.center.map(x => geoOf(x.c)).filter(Boolean).map(g => g.ll);
   return c => { const g = geoOf(c); if (!g || !pts.length) return null; return Math.min(...pts.map(p => kmBetween(p, g.ll))); };
 }
+/* Google 地圖多站導航：起點用目前位置，依序經過各站（最多 10 站） */
+const geoNavUrl = pts => { const q = pts.slice(0, 10).map(p => `${p[0]},${p[1]}`), dest = q.pop();
+  return `https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=${encodeURIComponent(dest)}${q.length ? `&waypoints=${encodeURIComponent(q.join("|"))}` : ""}`; };
 const kmTxt = k => k == null ? "" : k < 1 ? `${Math.round(k * 1000)} m` : `${k.toFixed(k < 10 ? 1 : 0)} km`;
 const geoLine = c => { const s = secOf(c); return `${esc(s ? s.name : c.sec || "")} <span class="num">${esc(c.lot || "")}</span>`; };
 const geoInspBtn = (c, day) => isClosed(c) || (inspDate(c) === day) ? "" : `<button type="button" class="gi" data-insp="${c.id}">＋ 現場抓點</button>`;
@@ -1909,7 +1915,11 @@ function geoSide(d){
       <span class="no ${x.corr ? "c" : geoOf(x.c) ? "f" : "n"}">${x.corr ? "補" : md(x.w.sched).split("/")[1] || "—"}</span>
       <span><b>${esc(x.c.type || "案件")}</b>　${geoLine(x.c)}<span class="l2">${x.corr ? (corrDue(x.c) ? `補正 ${md(corrDue(x.c))} 到期` : "補正中") : `${md(x.w.sched)}（週${dow(x.w.sched)}）${x.w.time ? " " + esc(x.w.time) : ""}${inspDate(x.c) ? " 抓點" : ""}`}・${esc(appText(x.c) || "—")}${noGeo(x.c)}</span></span>
       <span class="km">${kmTxt(x.km)}${geoInspBtn(x.c, d.day)}</span></div>`).join("");
-  $("#geoSide").innerHTML = `<h4>${md(d.day)}（週${dow(d.day)}）的案件・${d.center.length} 件</h4>${cRows || `<div class="geo-empty">這天沒有排案件。可以按「›」往後看，或從下面挑附近的案件安排現場抓點。</div>`}
+  const stops = d.center.map(x => geoOf(x.c)).filter(Boolean).map(g => g.ll);
+  const routeKm = stops.slice(1).reduce((t, p, i) => t + kmBetween(stops[i], p), 0);
+  const route = stops.length ? `<div class="geo-route"><span>路線 <b>${stops.length}</b> 站${stops.length > 1 ? `・直線約 <b>${kmTxt(routeKm)}</b>` : ""}${stops.length < d.center.length ? `<small>（${d.center.length - stops.length} 件無座標未列入）</small>` : ""}</span>
+      <a class="btn sm" href="${geoNavUrl(stops)}" target="_blank" rel="noopener" title="用 Google 地圖導航，從你目前位置依序前往">Google 地圖導航</a></div>` : "";
+  $("#geoSide").innerHTML = `<h4>${md(d.day)}（週${dow(d.day)}）${d.day === TODAY ? "今天" : ""}的案件・${d.center.length} 件</h4>${route}${cRows || `<div class="geo-empty">這天沒有排案件。可以按「›」往後看，或從下面挑附近的案件安排現場抓點。</div>`}
     <h4>${d.center.some(x => geoOf(x.c)) ? "附近的案件（由近到遠）" : "之後的案件"}・${near.length} 件</h4>${nRows || `<div class="geo-empty">之後 ${geoSpan()} 天內沒有其他未結案件。</div>`}`;
   const ap = [...d.center.map(x => x.c), ...near.map(x => x.c)].filter(c => { const g = geoOf(c); return g && g.ap; }).length;
   const none = [...d.center.map(x => x.c), ...near.map(x => x.c)].filter(c => !geoOf(c)).length;
@@ -1945,6 +1955,8 @@ function geoDraw(){
     const m = pin(ll, (x.insp ? "i" : "c") + (g.ap ? " ap" : ""), i + 1, 30).setZIndexOffset(1000)
       .bindPopup(pop(x.c, `${md(d.day)} ${x.insp ? `現場抓點${x.time ? " " + esc(x.time) : ""}` : x.cont ? "整天" : esc(x.time || "")}`, x.insp)).bindTooltip(`${i + 1}. ${esc(x.c.type || "")} ${esc(x.c.lot || "")}`, {direction:"top", offset:[0, -12]});
     m.addTo(geoLayer); geoMarks.set(x.c.id, m); cpts.push(ll); });
+  /* 當天路線：依時間順序連起來（直線，僅供規劃參考） */
+  if (cpts.length > 1) L.polyline(cpts, {color:cv("--tape") || "#ff2f7d", weight:3, opacity:0.75, dashArray:"7 7", interactive:false}).addTo(geoLayer);
   const has = pts.length + cpts.length;
   $("#geoMsg").hidden = !!has;
   if (!has) $("#geoMsg").textContent = msCfg().url ? "這段期間的案件都還沒有座標。同步 Map-Scheduler 後會自動補上。" : "還沒有座標資料：在「案件同步」設定 Map-Scheduler 後，案件就會標在地圖上。";
@@ -1964,7 +1976,7 @@ const daysBetweenIso = (a, b) => Math.round((parseISO(b) - parseISO(a)) / 864e5)
 /* 從地圖或清單建立現場抓點：打開案件、辦理情形選好「現場抓點」、日期帶入地圖上的那天，確認後按儲存 */
 function geoInsp(id){
   const c = S.cases.get(id); if (!c) return;
-  const day = S.geoDay || geoHome();
+  const day = geoData().day;
   openDrawer(c);
   S.status = INSP; drawStatus(); stRows(); corrInfo();
   $("#stampRow").hidden = !STAMPED.has(S.status);
@@ -1974,7 +1986,7 @@ function geoInsp(id){
   setTimeout(() => $("#cInspTime").focus(), 60);
 }
 function geoBind(){
-  const shift = step => { const n = nextWd(S.geoDay || geoHome(), step); S.geoDay = n <= geoHome() ? null : n; renderGeo(); };
+  const shift = step => { const cur = geoData().day; let n = nextWd(cur, step); if (n < TODAY) n = TODAY; S.geoDay = n === geoHome() ? null : n; renderGeo(); };
   try { $("#geoCorr").checked = localStorage.getItem("survey-geo-corr") === "1"; } catch(e){ $("#geoCorr").checked = false; }
   $("#geoPrev").onclick = () => shift(-1);
   $("#geoNext").onclick = () => shift(1);
